@@ -197,16 +197,26 @@ func _build_menu(parent: Control) -> void:
 	menu.add_theme_constant_override("separation", 18)
 	col.add_child(menu)
 	menu.add_child(_menu_button("StartButton", Loc.t("NEW GAME"), Hud.NEON_CYAN,
-			func() -> void: start_pressed.emit()))
+			func() -> void: start_pressed.emit(), true))
 	menu.add_child(_menu_button("ShopButton", Loc.t("SHOP"), SHARD_COLOR, func() -> void: open_window()))
 	menu.add_child(_menu_button("SettingsButton", Loc.t("SETTINGS"), Color(1, 1, 1, 0.8), open_settings))
 
 
-func _menu_button(id: String, text: String, color: Color, action: Callable) -> Button:
+## primary: 게임 시작 버튼. 더 크고 안이 옅게 채워져 있어 가장 먼저 눈에 들어온다.
+func _menu_button(id: String, text: String, color: Color, action: Callable, primary := false) -> Button:
 	var b := Hud.make_neon_button(text, color)
 	b.name = id
-	b.custom_minimum_size = Vector2(520, 86)
-	b.add_theme_font_size_override("font_size", 34)
+	b.custom_minimum_size = Vector2(520, 104 if primary else 76)
+	b.add_theme_font_size_override("font_size", 38 if primary else 30)
+	if primary:
+		b.add_theme_font_override("font", Hud.font_weight(800))
+		b.add_theme_color_override("font_color", Color.WHITE)
+		for state in ["normal", "hover", "pressed"]:
+			var box := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+			box.bg_color = Color(color.darkened(0.74 if state == "normal" else 0.6), 0.96)
+			box.set_border_width_all(3)
+			box.shadow_size = 18
+			b.add_theme_stylebox_override(state, box)
 	b.pressed.connect(action)
 	return b
 
