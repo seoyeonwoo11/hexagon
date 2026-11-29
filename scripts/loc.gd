@@ -94,6 +94,8 @@ const KO := {
 	"Keep this run going. Every wave after %d adds shards.":
 			"이 판을 이어서 합니다. %d웨이브 뒤로 웨이브마다 샤드를 더 받습니다.",
 	"END RUN": "판 끝내기",
+	"END GAME": "게임 끝내기",
+	"TAP AGAIN TO END": "다시 누르면 끝",
 	"All %d waves cleared   -   +%d shards\nClears  %d":
 			"%d웨이브 모두 클리어   -   샤드 +%d\n클리어  %d번",
 	"TAP TO RESUME": "탭하면 계속",
@@ -259,6 +261,7 @@ const KO := {
 	"Go to the start screen to spend shards.": "시작 화면으로 가서 샤드를 씁니다.",
 	"ENDLESS RUN OVER  -  %s DEFEATED": "무한 모드 끝  -  %s 처치",
 	"CORE DESTROYED": "코어 파괴",
+	"RUN ENDED": "게임 종료",
 	"GAME OVER": "게임 오버",
 	"NEW BEST": "최고 기록",
 	"BEST  %d": "최고  %d",
