@@ -248,6 +248,7 @@ const KO := {
 	"In your loadout (you need at least one).": "가져가는 타일 (최소 1개는 있어야 합니다).",
 	"Loadout full (%d/%d). Remove a tile first.": "가득 찼습니다 (%d/%d). 먼저 타일을 빼세요.",
 	"Click to add to your loadout (%d/%d).": "클릭하면 가져갑니다 (%d/%d).",
+	"Pick %d tiles to start (%d/%d)": "타일 %d개를 골라야 시작할 수 있습니다 (%d/%d)",
 	"Permanent upgrades": "영구 강화",
 	"Maxed": "최대",
 	"Buy level %d for %d shards": "레벨 %d 구매 (샤드 %d개)",

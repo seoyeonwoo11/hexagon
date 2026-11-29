@@ -63,21 +63,40 @@ func _run() -> void:
 	Meta.buy_upgrade("money")
 	Meta.buy_upgrade("tile_hp")
 
-	# 타일 구매: 처음엔 SPARK/ORBIT 잠김, 사면 풀림
-	_check(Meta.is_tile_unlocked("laser") and not Meta.is_tile_unlocked("orbit"), "starter tiles")
+	# 타일 구매: 처음엔 SPARK까지 5개가 풀려 있고 ORBIT은 잠김, 사면 풀림
+	_check(Meta.is_tile_unlocked("laser") and Meta.is_tile_unlocked("spark")
+			and not Meta.is_tile_unlocked("orbit"), "starter tiles")
+	_check(not Meta.TILE_PRICES.has("spark") and not Meta.buy_tile("spark"), "spark is not for sale")
+	_check(Meta.loadout.size() == Meta.MIN_LOADOUT and Meta.loadout_ready() and Meta.loadout_full(),
+			"fresh save starts with 5 tiles picked (%s)" % [Meta.loadout])
 	_check(Meta.buy_tile("orbit") and Meta.is_tile_unlocked("orbit"), "buy orbit")
 	_check(not Meta.buy_tile("orbit"), "cannot buy twice")
 
-	# 출정 타일: 기본은 풀린 타일, 산 타일은 자리가 있으면 바로 들어감, 최대 6종
-	_check(Meta.in_loadout("orbit") and Meta.in_loadout("laser") and not Meta.in_loadout("spark"),
-			"loadout has unlocked tiles (%s)" % [Meta.loadout])
+	# 출정 타일: 정확히 5종. 가득 차면 새로 산 타일은 밖에 있고, 하나를 빼야 넣을 수 있다
+	_check(not Meta.in_loadout("orbit") and Meta.loadout.size() == 5, "bought tile waits when full")
+	_check(not Meta.toggle_loadout("orbit"), "cannot add a 6th tile")
 	_check(Meta.toggle_loadout("bank") and not Meta.in_loadout("bank"), "remove from loadout")
-	_check(Meta.toggle_loadout("bank") and Meta.in_loadout("bank"), "add back to loadout")
-	_check(not Meta.toggle_loadout("spark"), "locked tile cannot join loadout")
-	Meta.buy_tile("spark")
-	_check(Meta.loadout.size() == Meta.MAX_LOADOUT and Meta.loadout_full(), "loadout fills to 6")
+	_check(Meta.loadout_count() == 4 and not Meta.loadout_ready(), "4 tiles is not enough")
+	# 4개면 시작 버튼이 꺼지고 이유가 나오며, 눌러도(Enter도) 판이 시작되지 않는다
+	var shop := _game.shop
+	shop.refresh()
+	var start := shop.find_child("StartButton", true, false) as Button
+	var hint := shop.find_child("StartHint", true, false) as Label
+	_check(start.disabled and hint.text.contains("4/5") and start.tooltip_text == hint.text,
+			"start button off with a reason (%s)" % hint.text)
+	shop.try_start()
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	shop._unhandled_input(enter)
+	_check(not _game.started and shop.is_open(), "cannot start with 4 tiles")
+	_check(Meta.toggle_loadout("orbit") and Meta.in_loadout("orbit") and Meta.loadout_ready(),
+			"5th tile makes it ready")
+	shop.refresh()
+	_check(not start.disabled and hint.text == "", "start button back on at 5 tiles")
+	_check(not Meta.toggle_loadout("drone"), "locked tile cannot join loadout")
 	Meta.buy_tile("drone")
-	_check(Meta.is_tile_unlocked("drone") and not Meta.in_loadout("drone"), "7th tile stays out")
+	_check(Meta.is_tile_unlocked("drone") and not Meta.in_loadout("drone"), "6th tile stays out")
 	_check(not Meta.toggle_loadout("drone"), "cannot add when full")
 	Meta.toggle_loadout("spark")
 	_check(Meta.toggle_loadout("drone"), "swap spark for drone")
@@ -89,8 +108,26 @@ func _run() -> void:
 	Meta.load_data()
 	_check(Meta.shards == shards and Meta.level("core_hp") == 5 and Meta.is_tile_unlocked("orbit")
 			and Meta.is_tile_unlocked("spark"), "save/load roundtrip")
-	_check(Meta.in_loadout("drone") and not Meta.in_loadout("spark") and Meta.loadout.size() == 6,
+	_check(Meta.in_loadout("drone") and not Meta.in_loadout("spark") and Meta.loadout.size() == 5,
 			"loadout saved (%s)" % [Meta.loadout])
+	var saved_loadout := Meta.loadout.duplicate()
+
+	# 예전 저장: 4종만 골라 둔 저장은 SPARK가 채워져 5종, 6종 저장은 5종으로 줄어든다
+	var old := ConfigFile.new()
+	old.load(Meta.save_path)
+	old.set_value("meta", "loadout", ["laser", "frost", "booster", "bank"])
+	old.save(Meta.save_path)
+	Meta.load_data()
+	_check(Meta.loadout == ["laser", "frost", "booster", "bank", "spark"] and Meta.loadout_ready(),
+			"old 4-tile save gets spark (%s)" % [Meta.loadout])
+	old.set_value("meta", "loadout", ["laser", "frost", "booster", "bank", "orbit", "drone"])
+	old.save(Meta.save_path)
+	Meta.load_data()
+	_check(Meta.loadout.size() == 5 and not Meta.loadout.has("drone"), "old 6-tile save trimmed to 5")
+	# 예전에 SHARD로 산 SPARK가 저장에 있어도 그대로 풀린 타일
+	_check(Meta.is_tile_unlocked("spark"), "spark from an old purchase stays unlocked")
+	Meta.loadout = saved_loadout
+	Meta.save_data()
 
 	# 게임에서 빠진 PRISM을 산 저장 파일: SHARD 20개를 돌려주고 목록에서 뺀다 (한 번만)
 	var cfg := ConfigFile.new()

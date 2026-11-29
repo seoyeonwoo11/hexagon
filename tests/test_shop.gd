@@ -67,14 +67,15 @@ func _run() -> void:
 			bounty = i
 	_check(bounty >= 0 and _card_button(win, bounty).disabled, "locked upgrade cannot be bought")
 
-	# 타일 탭: 산 타일은 출정 타일에 들어간다
+	# 타일 탭: 산 타일은 풀리지만, 출정 타일이 5종으로 가득 차 있으면 바로 들어가지는 않는다
 	win.show_tab("tiles")
 	var kinds: Array = TileDefs.PLACEABLE.filter(func(k: String) -> bool: return Meta.TILE_PRICES.has(k))
 	_check(win._grid.get_child_count() == kinds.size(), "one card per tile for sale")
-	var spark := kinds.find("spark")
-	_card_button(win, spark).pressed.emit()
-	_check(Meta.is_tile_unlocked("spark") and Meta.in_loadout("spark"), "tile bought from its card")
-	_check(_card_button(win, spark).disabled, "owned tile card is off")
+	_check(not kinds.has("spark"), "spark is a starter tile, not for sale")
+	var archer := kinds.find("archer")
+	_card_button(win, archer).pressed.emit()
+	_check(Meta.is_tile_unlocked("archer") and not Meta.in_loadout("archer"), "tile bought from its card")
+	_check(_card_button(win, archer).disabled, "owned tile card is off")
 
 	# 코어 탭: 2스테이지 전에는 WARP CORE를 못 산다
 	win.show_tab("cores")
@@ -111,6 +112,11 @@ func _run() -> void:
 	# 산 타일은 그대로 넣고 빼기, 산 코어는 고르기
 	shop._on_tile_clicked("spark")
 	_check(not shop.is_window_open() and not Meta.in_loadout("spark"), "owned tile toggles the loadout")
+	# 4종이면 게임 시작 버튼이 꺼진다. 산 ARCHER를 넣어 5종을 채운다
+	var start_button := shop.find_child("StartButton", true, false) as Button
+	_check(start_button.disabled, "start button off with 4 tiles")
+	shop._on_tile_clicked("archer")
+	_check(Meta.in_loadout("archer") and not start_button.disabled, "start button on with 5 tiles")
 	shop._on_core_clicked("core")
 	_check(Meta.core_type == "core" and not shop.is_window_open(), "owned core is picked")
 

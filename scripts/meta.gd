@@ -29,13 +29,17 @@ const UPGRADES := [
 const CAP_PER_STAGE := 3
 
 ## 처음부터 쓸 수 있는 타일과 SHARD로 사야 하는 타일 (가격).
-const STARTER_TILES: Array[String] = ["laser", "frost", "bank"]
-const TILE_PRICES := {"spark": 12, "archer": 15, "orbit": 20, "burn": 20, "shock": 15, "drone": 25}
+## BOOSTER는 가격이 없어서 처음부터 풀려 있다. 처음 타일(BOOSTER 포함)이 5개라 새 저장에서도 바로 5개를 고를 수 있다.
+## SPARK는 예전에 12 SHARD로 사야 했다. 예전 저장에서 산 SPARK도 그냥 기본 타일로 남는다.
+const STARTER_TILES: Array[String] = ["laser", "spark", "frost", "bank"]
+const TILE_PRICES := {"archer": 15, "orbit": 20, "burn": 20, "shock": 15, "drone": 25}
 ## 게임에서 빠진 타일과 그때 가격. 예전 저장 파일에서 산 적이 있으면 SHARD로 돌려준다.
 const REMOVED_TILES := {"prism": 20}
-## 한 판에 들고 갈 수 있는 타일 종류 수 (출정 타일). 카드에는 이 타일들만 나온다.
-## 스테이지 보상 "loadout"을 받으면 +1 (max_loadout).
-const MAX_LOADOUT := 6
+## 한 판에 들고 갈 타일 종류 수 (출정 타일). 카드에는 이 타일들만 나온다.
+## 정확히 MIN_LOADOUT개를 골라야 판을 시작할 수 있다 (loadout_ready).
+## 스테이지 보상 "loadout"을 받으면 한 칸이 더 생긴다 (max_loadout, 그 칸은 채워도 비워도 됨).
+const MIN_LOADOUT := 5
+const MAX_LOADOUT := 5
 
 ## 효과 수치 (레벨당)
 const CORE_HP_PER_LV := 25.0
@@ -54,8 +58,8 @@ static var unlocked: Array[String] = []
 ## 고른 코어 종류 (CoreDefs)와 산 코어들
 static var core_type := "core"
 static var unlocked_cores: Array[String] = []
-## 출정 타일 (최대 MAX_LOADOUT개)
-static var loadout: Array[String] = ["laser", "frost", "booster", "bank"]
+## 출정 타일 (MIN_LOADOUT개 ~ max_loadout()개)
+static var loadout: Array[String] = ["laser", "spark", "frost", "booster", "bank"]
 ## 마지막 판 결과 (시작 화면 안내용). wave가 0이면 아직 끝난 판이 없음.
 static var last_run_wave := 0
 static var last_run_shards := 0
@@ -263,13 +267,23 @@ static func loadout_full() -> bool:
 	return loadout.size() >= max_loadout()
 
 
-## 출정 타일에 넣거나 뺀다. 마지막 1개는 뺄 수 없고, 가득 차면 넣을 수 없다. 바뀌면 true.
+## 판을 시작할 수 있을 만큼 골랐는지 (MIN_LOADOUT개 이상, max_loadout()개 이하).
+static func loadout_ready() -> bool:
+	var n := loadout_count()
+	return n >= MIN_LOADOUT and n <= max_loadout()
+
+
+## 출정 타일 수 (풀린 타일만)
+static func loadout_count() -> int:
+	return loadout.filter(func(k: String) -> bool: return is_tile_unlocked(k)).size()
+
+
+## 출정 타일에 넣거나 뺀다. 가득 차면 넣을 수 없다 (먼저 하나를 빼야 함). 바뀌면 true.
+## 빼는 것은 언제든 되지만, MIN_LOADOUT개보다 적으면 판을 시작할 수 없다.
 static func toggle_loadout(kind: String) -> bool:
 	if not is_tile_unlocked(kind):
 		return false
 	if loadout.has(kind):
-		if loadout.size() <= 1:
-			return false
 		loadout.erase(kind)
 	elif loadout_full():
 		return false
@@ -279,11 +293,23 @@ static func toggle_loadout(kind: String) -> bool:
 	return true
 
 
-## 기본 출정 타일: 풀린 타일을 TileDefs.PLACEABLE 순서로 max_loadout()개까지.
+## 저장 파일의 출정 타일을 규칙에 맞춘다: 칸보다 많으면 뒤에서 빼고, MIN_LOADOUT개보다 적으면
+## 풀린 타일을 TileDefs.PLACEABLE 순서로 채운다 (예전 4개짜리 저장은 SPARK가 들어감).
+static func _fit_loadout() -> void:
+	while loadout.size() > max_loadout():
+		loadout.pop_back()
+	for kind in TileDefs.PLACEABLE:
+		if loadout.size() >= MIN_LOADOUT:
+			break
+		if is_tile_unlocked(kind) and not loadout.has(kind):
+			loadout.append(kind)
+
+
+## 기본 출정 타일: 풀린 타일을 TileDefs.PLACEABLE 순서로 MIN_LOADOUT개까지.
 static func default_loadout() -> Array[String]:
 	var result: Array[String] = []
 	for kind in TileDefs.PLACEABLE:
-		if is_tile_unlocked(kind) and result.size() < max_loadout():
+		if is_tile_unlocked(kind) and result.size() < MIN_LOADOUT:
 			result.append(kind)
 	return result
 
@@ -396,6 +422,7 @@ static func load_data() -> void:
 				loadout.append(String(kind))
 	if loadout.is_empty():
 		loadout = default_loadout()
+	_fit_loadout()
 	for id in cfg.get_value("meta", "cores", []):
 		if CoreDefs.DEFS.has(String(id)):
 			unlocked_cores.append(String(id))
