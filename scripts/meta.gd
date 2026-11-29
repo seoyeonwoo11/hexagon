@@ -36,8 +36,8 @@ const TILE_PRICES := {"archer": 15, "orbit": 20, "burn": 20, "shock": 15, "drone
 ## 게임에서 빠진 타일과 그때 가격. 예전 저장 파일에서 산 적이 있으면 SHARD로 돌려준다.
 const REMOVED_TILES := {"prism": 20}
 ## 한 판에 들고 갈 타일 종류 수 (출정 타일). 카드에는 이 타일들만 나온다.
-## 정확히 MIN_LOADOUT개를 골라야 판을 시작할 수 있다 (loadout_ready).
-## 스테이지 보상 "loadout"을 받으면 한 칸이 더 생긴다 (max_loadout, 그 칸은 채워도 비워도 됨).
+## 스테이지 보상과 상관없이 항상 정확히 5개를 골라야 판을 시작할 수 있다 (loadout_ready).
+## 예전 저장에 6개 이상 골라 두었으면 불러올 때 5개로 줄인다 (_fit_loadout).
 const MIN_LOADOUT := 5
 const MAX_LOADOUT := 5
 
@@ -258,9 +258,9 @@ static func in_loadout(kind: String) -> bool:
 	return loadout.has(kind) and is_tile_unlocked(kind)
 
 
-## 출정 칸 수: MAX_LOADOUT, 스테이지 보상 "loadout"을 받으면 +1.
+## 출정 칸 수 (항상 MAX_LOADOUT)
 static func max_loadout() -> int:
-	return MAX_LOADOUT + (1 if has_unlock("loadout") else 0)
+	return MAX_LOADOUT
 
 
 static func loadout_full() -> bool:

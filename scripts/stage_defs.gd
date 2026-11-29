@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## 스테이지 하나를 처음 깰 때마다:
 ##   - 영구 강화 상한이 Meta.CAP_PER_STAGE씩 오른다 (Meta.upgrade_max)
-##   - "unlock"에 적힌 것이 풀린다 (새 영구 강화, 새 코어, 출정 칸 +1)
+##   - "unlock"에 적힌 것이 풀린다 (새 영구 강화, 새 코어). 비어 있으면 없음
+##     (3스테이지의 "출정 칸 +1" 보상은 출정 타일을 항상 5개로 고정하면서 없앴다)
 ##
 ## hp: 적 체력 배율 (보스와 OVERLORD 포함), damage: 적이 타일에 주는 피해 배율,
 ## shards: 이 스테이지에서 받는 SHARD 배율 (웨이브 몫과 클리어 보너스 모두).
@@ -25,7 +26,7 @@ const STAGES := [
 				"armored": 1.5, "mender": 1.2}},
 	# 3: 사라지는 PHANTOM, 두 번 갈라지는 HYDRA. 보스 WRAITH
 	{"hp": 2.65, "damage": 1.35, "shards": 2.0, "color": Color(1.0, 0.85, 0.1),
-			"unlock": "loadout", "boss": "wraith",
+			"unlock": "", "boss": "wraith",
 			"enemies": {"grunt": 8.0, "runner": 2.0, "dasher": 2.0, "phantom": 4.0, "tank": 2.0,
 				"splitter": 1.5, "armored": 1.5, "hydra": 1.5, "mender": 1.0}},
 	# 4: 보호막 AEGIS, 단단한 적 많이. 보스 BASTION
@@ -124,8 +125,6 @@ static func reward_lines(n: int) -> Array[String]:
 		lines.append(Loc.t("New upgrade: %s") % Meta.get_upgrade(unlock.substr(8))["title"])
 	elif unlock.begins_with("core:"):
 		lines.append(Loc.t("New core: %s") % CoreDefs.get_def(unlock.substr(5))["name"])
-	elif unlock == "loadout":
-		lines.append(Loc.t("Loadout +1 slot"))
 	return lines
 
 
