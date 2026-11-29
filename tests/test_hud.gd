@@ -73,7 +73,7 @@ func _run() -> void:
 func _after_layout() -> void:
 	var hud := _game.hud
 	var bar := hud._boss_box.get_global_rect()
-	var buttons := hud._quit_button.get_parent() as Control
+	var buttons := hud._pause_button.get_parent() as Control
 	_check(not bar.intersects(buttons.get_global_rect()), "boss bar does not cover the top-right buttons")
 	var card := hud._choice_row.get_child(hud._choice_row.get_child_count() - 1) as Button
 	var box := card.get_child(0) as Control
