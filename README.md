@@ -171,11 +171,11 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 - 창은 Esc, 오른쪽 클릭, 돌아가기/닫기 버튼으로 닫음
 - 게임 오버 때 다 처리한 웨이브 수만큼 SHARD를 받음 (10웨이브마다 +5). R을 누르면 상점 없이 바로 새 판
 - 코어 종류 (벌집 한가운데 코어를 눌러 고름, 판마다 1개):
-  - CORE (기본): OVERDRIVE, 6초 동안 모든 타일 공격력 +60%, 쿨다운 35초
-  - CRYO CORE (15): FREEZE, 모든 적 3.5초 정지 (움직이지도 때리지도 않음), 쿨다운 30초
-  - AEGIS CORE (20): REPAIR, 모든 타일 최대 체력의 50% 회복, 쿨다운 40초
-  - NOVA CORE (25): NOVA, 반경 560 안 적에게 최대 체력 30% 피해 (보스 10%, 장갑 무시), 쿨다운 40초
-  - WARP CORE (30, 2스테이지를 깨야 살 수 있음): WARP, 모든 적을 코어 반대쪽으로 380 날려 보냄 (보스 150), 쿨다운 30초
+  - CORE (기본): OVERDRIVE, 6초 동안 모든 타일 공격력 +60%, 쿨다운 105초
+  - CRYO CORE (15): FREEZE, 모든 적 3.5초 정지 (움직이지도 때리지도 않음), 쿨다운 90초
+  - AEGIS CORE (20): REPAIR, 모든 타일 최대 체력의 50% 회복, 쿨다운 120초
+  - NOVA CORE (25): NOVA, 반경 560 안 적에게 최대 체력 30% 피해 (보스 10%, 장갑 무시), 쿨다운 120초
+  - WARP CORE (30, 2스테이지를 깨야 살 수 있음): WARP, 모든 적을 코어 반대쪽으로 380 날려 보냄 (보스 150), 쿨다운 90초
 - 영구 강화 (처음엔 각 5레벨, 스테이지를 처음 깰 때마다 +3레벨): CORE PLATING 코어 체력 +25, POWER GRID 공격력 +8%, FAST CYCLE 공격 속도 +5%, HARD SHELL 타일 체력 +10%, SEED FUND 시작 돈 +$10
 - 스테이지 보상 강화 (5레벨 고정): BOUNTY 처치 보상 +8% (1스테이지 클리어), SKILL TUNING 코어 스킬 쿨다운 -7% (4스테이지 클리어)
 - 타일 구매: 처음엔 LASER, FROST, BOOSTER, BANK만 쓸 수 있고 SPARK(12), ARCHER(15), ORBIT(20), BURN(20), SHOCK(15), DRONE HIVE(25)는 SHARD로 사야 함 (예전에 PRISM을 샀다면 PRISM이 빠지면서 SHARD 20개를 돌려받음)

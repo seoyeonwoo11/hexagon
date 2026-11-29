@@ -8,32 +8,32 @@ extends RefCounted
 const DEFS := {
 	"core": {
 		"name": "CORE", "color": Color(0.0, 0.95, 1.0), "price": 0,
-		"skill": "overdrive", "skill_name": "OVERDRIVE", "cooldown": 35.0,
+		"skill": "overdrive", "skill_name": "OVERDRIVE", "cooldown": 105.0,
 		"duration": 6.0, "power": 0.6,
 		"desc": "OVERDRIVE: all tiles deal +60% damage for 6 seconds.",
 	},
 	"cryo": {
 		"name": "CRYO CORE", "color": Color(0.65, 0.9, 1.0), "price": 15,
-		"skill": "freeze", "skill_name": "FREEZE", "cooldown": 30.0,
+		"skill": "freeze", "skill_name": "FREEZE", "cooldown": 90.0,
 		"duration": 3.5, "power": 0.0,
 		"desc": "FREEZE: every enemy stops moving and attacking for 3.5 seconds.",
 	},
 	"aegis": {
 		"name": "AEGIS CORE", "color": Color(0.7, 1.0, 0.35), "price": 20,
-		"skill": "repair", "skill_name": "REPAIR", "cooldown": 40.0,
+		"skill": "repair", "skill_name": "REPAIR", "cooldown": 120.0,
 		"duration": 0.0, "power": 0.5,
 		"desc": "REPAIR: every tile recovers 50% of its max HP.",
 	},
 	"nova": {
 		"name": "NOVA CORE", "color": Color(1.0, 0.5, 0.25), "price": 25,
-		"skill": "nova", "skill_name": "NOVA", "cooldown": 40.0,
+		"skill": "nova", "skill_name": "NOVA", "cooldown": 120.0,
 		"duration": 0.0, "power": 0.3, "radius": 560.0,
 		"desc": "NOVA: a shockwave takes 30% of max HP from nearby enemies (bosses 10%).",
 	},
 	## 2스테이지를 깨면 살 수 있다 (StageDefs "core:warp")
 	"warp": {
 		"name": "WARP CORE", "color": Color(0.85, 0.4, 1.0), "price": 30,
-		"skill": "warp", "skill_name": "WARP", "cooldown": 30.0,
+		"skill": "warp", "skill_name": "WARP", "cooldown": 90.0,
 		"duration": 0.0, "power": 380.0, "boss_power": 150.0,
 		"desc": "WARP: throws every enemy 380 away from the core (bosses 150).",
 	},
