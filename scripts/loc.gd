@@ -305,7 +305,6 @@ const KO := {
 	"Upgrade limit +%d": "영구 강화 상한 +%d",
 	"New upgrade: %s": "새 영구 강화: %s",
 	"New core: %s": "새 코어: %s",
-	"Loadout +1 slot": "가져갈 타일 칸 +1",
 	"%s cleared! Endless until wave %d\n+%d shards": "%s 클리어! 무한 모드 %d웨이브까지\n샤드 +%d",
 	"%s cleared!\n+%d shards": "%s 클리어!\n샤드 +%d",
 	"%s ended on wave %d\n+%d shards": "%s, %d웨이브에서 끝났습니다\n샤드 +%d",

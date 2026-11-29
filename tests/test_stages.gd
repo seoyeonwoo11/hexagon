@@ -1,7 +1,7 @@
 extends SceneTree
 ## 실행: godot --headless --fixed-fps 60 --path . -s res://tests/test_stages.gd
 ## 스테이지: 해금 순서, 스테이지 배율(적 체력/피해, SHARD), 클리어 보상(강화 상한, 새 강화/코어,
-## 출정 칸), 저장/불러오기와 예전 저장 파일 변환, 시작 화면 스테이지 고르기, 판에 적용.
+## 출정 칸은 그대로), 저장/불러오기와 예전 저장 파일 변환, 시작 화면 스테이지 고르기, 판에 적용.
 
 var _failures := 0
 var _frame := 0
@@ -105,12 +105,20 @@ func _meta_rules() -> void:
 	_check(Meta.stage_best_wave(2) == 21 and Meta.stage_best_wave(1) == EnemyDefs.FINAL_WAVE,
 			"best wave per stage")
 
-	# 2 클리어 -> WARP CORE, 3 클리어 -> 출정 칸 +1, 4 클리어 -> SKILL TUNING
+	# 2 클리어 -> WARP CORE, 3 클리어 -> 출정 칸은 그대로 5, 4 클리어 -> SKILL TUNING
 	Meta.finish_victory(2)
 	_check(Meta.is_core_available("warp") and Meta.buy_core("warp") and Meta.core_type == "warp",
 			"warp core after stage 2")
 	Meta.finish_victory(3)
-	_check(Meta.max_loadout() == Meta.MAX_LOADOUT + 1, "extra loadout slot after stage 3")
+	_check(Meta.max_loadout() == 5 and Meta.last_unlocks.size() == 2, "no extra loadout slot after stage 3")
+	# 예전 버전에서 3스테이지 보상으로 6개를 골라 둔 저장: 불러오면 5개로 줄고 시작할 수 있다
+	Meta.shards += 100
+	Meta.buy_tile("orbit")
+	Meta.loadout = ["laser", "spark", "frost", "booster", "bank", "orbit"]
+	Meta.save_data()
+	Meta.load_data()
+	_check(Meta.loadout.size() == 5 and not Meta.loadout.has("orbit") and Meta.loadout_ready()
+			and Meta.stage_cleared == 3, "old 6-tile save trimmed to 5 (%s)" % [Meta.loadout])
 	_check(not Meta.is_upgrade_unlocked("tuning"), "tuning still locked")
 	Meta.finish_victory(4)
 	_check(Meta.is_upgrade_unlocked("tuning") and Meta.buy_upgrade("tuning"), "tuning after stage 4")
