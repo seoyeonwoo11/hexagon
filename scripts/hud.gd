@@ -38,8 +38,9 @@ const QUIT_CONFIRM_MS := 3000
 var _money_label: Label
 var _money_icon: CoinIcon
 var _wave_label: Label
-var _core_label: Label
-var _core_bar: ProgressBar
+## 왼쪽 위: 코어 체력 육각형, 웨이브 진행 줄
+var _core_gauge: CoreGauge
+var _wave_track: WaveTrack
 var _banner_label: Label
 var _overlay: ColorRect
 var _overlay_title: Label
@@ -50,7 +51,7 @@ var _pause_button: Button
 var _actions: VBoxContainer
 var _skill_box: VBoxContainer
 var _skill_button: Button
-var _skill_bar: ProgressBar
+var _skill_fill: FillMeter
 var _skill_color := Color(0, 0, 0, 0)
 var _move_button: Button
 var _speed_button: Button
@@ -65,13 +66,21 @@ var _reroll_icon: RerollIcon
 var _reroll_cost: Label
 var _reroll_coin: CoinIcon
 var _tile_panel: PanelContainer
+var _tile_emblem: CardEmblem
 var _tile_title: Label
-var _tile_stats: Label
+var _tile_level: Label
+var _tile_stats: RichTextLabel
 var _tile_gear: Label
-var _tile_next: Label
+var _tile_next_head: Label
+var _tile_next: RichTextLabel
+## 정보 창 글이 바뀔 때만 다시 만든다 (Game._process가 매 프레임 부름)
+var _tile_key := ""
+var _tile_color := Color(0, 0, 0, 0)
+var _number_re: RegEx
 var _upgrade_button: Button
 ## 위 가운데: 최종 보스 체력 막대
 var _boss_box: VBoxContainer
+var _boss_wrap: MarginContainer
 var _boss_label: Label
 var _boss_bar: ProgressBar
 var _boss_color := Color(0, 0, 0, 0)
@@ -79,6 +88,7 @@ var _boss_name := ""
 ## 최종 보스 클리어 화면
 var _victory: ColorRect
 var _victory_sub: Label
+var _victory_panel: PanelContainer
 var _victory_tag: Label
 var _victory_unlocks: Label
 ## 이번 판의 스테이지 (웨이브 표시 위에 작게)
@@ -95,34 +105,7 @@ func _ready() -> void:
 		root.add_theme_constant_override("margin_" + side, MARGIN)
 	add_child(root)
 
-	# 왼쪽 위 정보
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	info.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	info.add_theme_constant_override("separation", 6)
-	root.add_child(info)
-	_stage_label = _make_label(NEON_CYAN, 22, 800, 0.25)
-	_wave_label = _make_label(NEON_CYAN, 44, 800, 0.25)
-	_money_label = _make_label(NEON_YELLOW, 30, 700)
-	info.add_child(_stage_label)
-	info.add_child(_wave_label)
-	var money_row := HBoxContainer.new()
-	money_row.add_theme_constant_override("separation", 10)
-	money_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_money_icon = CoinIcon.new(34.0)
-	_money_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	money_row.add_child(_money_icon)
-	money_row.add_child(_money_label)
-	info.add_child(money_row)
-	var core_row := HBoxContainer.new()
-	core_row.add_theme_constant_override("separation", 14)
-	info.add_child(core_row)
-	_core_label = _make_label(NEON_PINK, 24, 700)
-	_core_label.text = "CORE"
-	_core_bar = _make_bar(NEON_PINK)
-	core_row.add_child(_core_label)
-	core_row.add_child(_core_bar)
+	_build_status(root)
 
 	# 오른쪽 위 버튼
 	var buttons := HBoxContainer.new()
@@ -206,16 +189,63 @@ func set_wave(value: int, endless := false) -> void:
 	_stage_label.text = StageDefs.title(stage)
 	_stage_label.label_settings.font_color = StageDefs.color(stage)
 	_stage_label.label_settings.shadow_color = Color(StageDefs.color(stage), 0.25)
+	_wave_track.visible = not endless
+	_wave_track.set_progress(value, StageDefs.color(stage))
 
 
+## 왼쪽 위: [코어 체력 육각형] [스테이지 / 웨이브 / 진행 줄 / 돈]
+func _build_status(root: MarginContainer) -> void:
+	var status := HBoxContainer.new()
+	status.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	status.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status.add_theme_constant_override("separation", 20)
+	root.add_child(status)
+	_core_gauge = CoreGauge.new(112.0)
+	_core_gauge.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	status.add_child(_core_gauge)
+	var info := VBoxContainer.new()
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.add_theme_constant_override("separation", 4)
+	status.add_child(info)
+	_stage_label = _make_label(NEON_CYAN, 20, 700, 0.25)
+	_wave_label = _make_label(NEON_CYAN, 38, 800, 0.25)
+	_wave_track = WaveTrack.new()
+	info.add_child(_stage_label)
+	info.add_child(_wave_label)
+	info.add_child(_wave_track)
+	info.add_child(_spacer(6))
+	_money_label = _make_label(NEON_YELLOW, 30, 700)
+	var money_row := HBoxContainer.new()
+	money_row.add_theme_constant_override("separation", 10)
+	money_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_money_icon = CoinIcon.new(32.0)
+	_money_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	money_row.add_child(_money_icon)
+	money_row.add_child(_money_label)
+	info.add_child(money_row)
+
+
+static func _spacer(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## 보스 막대는 오른쪽 위 버튼 줄 아래로 내려서 버튼과 겹치지 않게 한다.
 func _build_boss_bar(root: MarginContainer) -> void:
+	_boss_wrap = MarginContainer.new()
+	_boss_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_boss_wrap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_boss_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_wrap.add_theme_constant_override("margin_top", 84)
+	root.add_child(_boss_wrap)
 	_boss_box = VBoxContainer.new()
-	_boss_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_boss_box.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_box.add_theme_constant_override("separation", 8)
 	_boss_box.visible = false
-	root.add_child(_boss_box)
+	_boss_wrap.add_child(_boss_box)
 
 
 func show_boss_bar(boss_name: String, color: Color) -> void:
@@ -227,7 +257,7 @@ func show_boss_bar(boss_name: String, color: Color) -> void:
 		_boss_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_boss_box.add_child(_boss_label)
 		_boss_bar = _make_bar(color)
-		_boss_bar.custom_minimum_size = Vector2(720, 18)
+		_boss_bar.custom_minimum_size = Vector2(640, 18)
 		_boss_box.add_child(_boss_bar)
 	_boss_name = boss_name
 	_boss_label.text = boss_name
@@ -241,6 +271,10 @@ func set_boss_hp(hp: float, max_hp: float, enraged := false) -> void:
 	_boss_bar.max_value = max_hp
 	_boss_bar.value = hp
 	_boss_label.text = Loc.t("%s  -  ENRAGED") % _boss_name if enraged else _boss_name
+	# 분노하면 막대 테두리가 하얗게
+	var bg := _boss_bar.get_theme_stylebox("background") as StyleBoxFlat
+	if bg != null:
+		bg.border_color = Color.WHITE if enraged else Color(_boss_color, 0.6)
 
 
 func hide_boss_bar() -> void:
@@ -254,18 +288,31 @@ func is_boss_bar_visible() -> bool:
 func _build_victory() -> void:
 	var gold := EnemyDefs.get_def("overlord")["color"] as Color
 	_victory = ColorRect.new()
-	_victory.color = Color(0, 0, 0, 0.75)
+	_victory.color = Color(0, 0, 0, 0.82)
 	_victory.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_victory.mouse_filter = Control.MOUSE_FILTER_STOP
 	_victory.visible = false
 	add_child(_victory)
+	# 금빛 테두리 창 + 뒤에 큰 육각형 두 겹
+	_victory_panel = PanelContainer.new()
+	_victory_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_victory_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_victory_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_victory_panel.custom_minimum_size = Vector2(960, 0)
+	var box := _neon_box(gold, 0.88, 28)
+	box.content_margin_top = 48
+	box.content_margin_bottom = 52
+	box.content_margin_left = 64
+	box.content_margin_right = 64
+	_victory_panel.add_theme_stylebox_override("panel", box)
+	_victory.add_child(_victory_panel)
+	var halo := VictoryHalo.new()
+	halo.color = gold
+	_victory_panel.add_child(halo)
 	var center := VBoxContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	center.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	center.grow_vertical = Control.GROW_DIRECTION_BOTH
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_theme_constant_override("separation", 22)
-	_victory.add_child(center)
+	_victory_panel.add_child(center)
 	_victory_tag = _make_label(Color(gold, 0.75), 26, 600)
 	var title := _make_label(gold, 120, 900, 0.4)
 	title.text = Loc.t("VICTORY")
@@ -307,6 +354,9 @@ func show_victory(wave: int, shards: int, clears: int, cleared_stage := 1,
 	_victory_unlocks.text = "\n".join(unlocks)
 	_victory_unlocks.label_settings.font_color = c
 	_victory_unlocks.visible = not unlocks.is_empty()
+	# 내용이 바뀌면 창 크기를 다시 맞춘다 (가운데 정렬 유지)
+	_victory_panel.reset_size()
+	_victory_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
 	_victory.visible = true
 
 
@@ -319,8 +369,7 @@ func is_victory_visible() -> bool:
 
 
 func set_core(hp: float, max_hp: float) -> void:
-	_core_bar.max_value = max_hp
-	_core_bar.value = hp
+	_core_gauge.set_value(hp, max_hp)
 
 
 func set_paused(paused: bool) -> void:
@@ -478,8 +527,17 @@ func show_tile_panel(tile: HexTile, money: int) -> void:
 		_tile_panel.visible = false
 		return
 	_tile_panel.visible = true
-	_tile_title.text = "%s  LV %d" % [tile.display_name, tile.level]
-	_set_label_color(_tile_title, tile.color)
+	_tile_title.text = tile.display_name
+	_tile_level.text = "LV %d" % tile.level
+	if not tile.color.is_equal_approx(_tile_color):
+		_tile_color = tile.color
+		_set_label_color(_tile_title, tile.color)
+		_set_label_color(_tile_level, Color(tile.color, 0.75))
+		var box := _neon_box(tile.color, 0.82, 18)
+		box.content_margin_top = 22
+		_tile_panel.add_theme_stylebox_override("panel", box)
+	_tile_emblem.setup("core_" + tile.core_type if tile.kind == "core" and tile.core_type != "core" \
+			else tile.kind, tile.color)
 	var lines: Array[String] = []
 	if tile.attack != "none":
 		lines.append(Loc.t("DMG %.1f    RANGE %d") % [tile.damage(), roundi(tile.effective_range())])
@@ -523,7 +581,7 @@ func show_tile_panel(tile: HexTile, money: int) -> void:
 	if tile.attack == "shock":
 		lines.append(Loc.t("STUN %.1f S (BOSS %.1f S)") % [tile.stun_time, tile.stun_time * Enemy.BOSS_STUN_MULT])
 	lines.append(Loc.t("HP %d / %d") % [ceili(tile.hp), ceili(tile.max_hp)])
-	_tile_stats.text = "\n".join(lines)
+	var stats_text := "\n".join(lines)
 	if not tile.gears.is_empty():
 		var lines_g: Array[String] = []
 		for id in tile.gears:
@@ -535,10 +593,24 @@ func show_tile_panel(tile: HexTile, money: int) -> void:
 		_tile_gear.visible = true
 	else:
 		_tile_gear.visible = false
-	_tile_next.text = Loc.t("NEXT LEVEL") + "\n" + "\n".join(tile.upgrade_preview())
+	var next_text := "\n".join(tile.upgrade_preview())
+	var key := stats_text + "|" + next_text
+	if key != _tile_key:
+		_tile_key = key
+		_tile_stats.text = _highlight_numbers(stats_text, Color.WHITE)
+		_tile_next.text = _highlight_numbers(next_text, Color(0.6, 1.0, 0.65))
 	var cost := tile.upgrade_cost()
 	_upgrade_button.text = Loc.t("UPGRADE  $%d") % cost
 	_upgrade_button.disabled = money < cost
+
+
+## 정보 창 글: 숫자(15.7, +20, 11%, 80 / 80, $45)는 밝게, 나머지 글자는 흐리게.
+func _highlight_numbers(text: String, number_color: Color) -> String:
+	if _number_re == null:
+		_number_re = RegEx.new()
+		_number_re.compile("[+\\-]?\\$?\\d+(?:\\.\\d+)?%?(?: / \\d+)?")
+	var safe := text.replace("[", "[lb]")
+	return _number_re.sub(safe, "[color=#%s]$0[/color]" % number_color.to_html(false), true)
 
 
 func _build_actions(root: MarginContainer) -> void:
@@ -572,18 +644,17 @@ func set_skill(skill_name: String, color: Color, cooldown: float, max_cooldown: 
 		_skill_button.add_theme_font_size_override("font_size", 24)
 		_skill_button.pressed.connect(func() -> void: skill_pressed.emit())
 		_skill_box.add_child(_skill_button)
-		_skill_bar = _make_bar(color)
-		_skill_bar.custom_minimum_size = Vector2(300, 8)
-		_skill_box.add_child(_skill_bar)
+		# 쿨다운은 버튼 안을 왼쪽부터 채워 보여 준다 (따로 막대 없음)
+		_skill_fill = FillMeter.new(color)
+		_skill_button.add_child(_skill_fill)
 	if active:
 		_skill_button.text = Loc.t("%s  ON") % skill_name
 	elif cooldown > 0.0:
 		_skill_button.text = Loc.t("%s  %ds") % [skill_name, ceili(cooldown)]
 	else:
-		_skill_button.text = "%s  [Q]" % skill_name
+		_skill_button.text = key_hint("%s  [Q]" % skill_name)
 	_skill_button.disabled = cooldown > 0.0 and not active
-	_skill_bar.max_value = max_cooldown
-	_skill_bar.value = max_cooldown - cooldown
+	_skill_fill.ratio = 1.0 if max_cooldown <= 0.0 else 1.0 - cooldown / max_cooldown
 
 
 ## 타일 옮기기 버튼. charges: 이번 웨이브에 남은 횟수, active: 옮기기 모드 중.
@@ -591,9 +662,9 @@ func set_move(charges: int, active: bool) -> void:
 	if _move_button == null:
 		return
 	if active:
-		_move_button.text = Loc.t("CANCEL MOVE  [M]")
+		_move_button.text = key_hint(Loc.t("CANCEL MOVE  [M]"))
 	else:
-		_move_button.text = Loc.t("MOVE TILE  %d  [M]") % charges
+		_move_button.text = key_hint(Loc.t("MOVE TILE  %d  [M]") % charges)
 	_move_button.disabled = charges <= 0 and not active
 
 
@@ -601,32 +672,73 @@ func _build_tile_panel(root: MarginContainer) -> void:
 	_tile_panel = PanelContainer.new()
 	_tile_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_tile_panel.size_flags_vertical = Control.SIZE_SHRINK_END
-	_tile_panel.custom_minimum_size = Vector2(340, 0)
-	_tile_panel.add_theme_stylebox_override("panel", _neon_box(NEON_CYAN, 0.75, 18))
+	_tile_panel.custom_minimum_size = Vector2(360, 0)
+	_tile_panel.add_theme_stylebox_override("panel", _neon_box(NEON_CYAN, 0.82, 18))
 	_tile_panel.visible = false
 	root.add_child(_tile_panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	_tile_panel.add_child(box)
+	# 머리: 타일 아이콘 육각형 + 이름 / 레벨
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tile_emblem = CardEmblem.new("", NEON_CYAN, 64.0)
+	head.add_child(_tile_emblem)
+	var names := VBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.add_theme_constant_override("separation", 0)
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tile_title = _make_label(NEON_CYAN, 30, 800)
-	_tile_stats = _make_label(Color(1, 1, 1, 0.85), 20, 500)
-	_tile_gear = _make_label(Color.WHITE, 20, 700)
-	_tile_next = _make_label(Color(0.45, 1.0, 0.5), 18, 600)
+	_tile_level = _make_label(NEON_CYAN, 18, 700)
+	names.add_child(_tile_title)
+	names.add_child(_tile_level)
+	head.add_child(names)
+	_tile_stats = _make_rich_text(Color(1, 1, 1, 0.55), 20)
+	_tile_gear = _make_label(Color.WHITE, 19, 700)
+	_tile_next_head = _make_label(Color(0.45, 1.0, 0.5, 0.75), 16, 700)
+	_tile_next_head.text = Loc.t("NEXT LEVEL")
+	_tile_next = _make_rich_text(Color(0.45, 1.0, 0.5, 0.6), 18)
 	var close := make_neon_button(Loc.t("CLOSE"), Color(1, 1, 1, 0.7))
 	close.custom_minimum_size = Vector2(0, 52)
 	close.pressed.connect(func() -> void: close_tile_pressed.emit())
-	_upgrade_button = _make_button(Loc.t("UPGRADE"), upgrade_pressed)
-	_upgrade_button.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.3))
-	var disabled := _neon_box(Color(1, 1, 1, 0.3), 0.6, 0)
-	_upgrade_button.add_theme_stylebox_override("disabled", disabled)
+	# 강화는 돈을 쓰므로 돈 색(노랑)
+	_upgrade_button = make_neon_button(Loc.t("UPGRADE"), NEON_YELLOW)
+	_upgrade_button.add_theme_font_size_override("font_size", 24)
+	_upgrade_button.pressed.connect(func() -> void: upgrade_pressed.emit())
 	_upgrade_button.custom_minimum_size = Vector2(0, 64)
-	for c in [_tile_title, _tile_stats, _tile_gear, _tile_next, _upgrade_button, close]:
+	for c in [head, _divider(), _tile_stats, _tile_gear, _divider(), _tile_next_head, _tile_next,
+			_spacer(4), _upgrade_button, close]:
 		box.add_child(c)
+
+
+## 정보 창 구분선 (옅은 한 줄)
+func _divider() -> Control:
+	var line := ColorRect.new()
+	line.color = Color(1, 1, 1, 0.1)
+	line.custom_minimum_size = Vector2(0, 1)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
+
+
+## 숫자만 색을 바꿀 수 있는 글 (BBCode). 기본 글자색 color.
+func _make_rich_text(color: Color, font_size: int) -> RichTextLabel:
+	var t := RichTextLabel.new()
+	t.bbcode_enabled = true
+	t.fit_content = true
+	t.scroll_active = false
+	t.autowrap_mode = TextServer.AUTOWRAP_OFF
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.add_theme_font_override("normal_font", font_weight(500))
+	t.add_theme_font_size_override("normal_font_size", font_size)
+	t.add_theme_color_override("default_color", color)
+	t.add_theme_constant_override("line_separation", 6)
+	return t
 
 
 func _build_choice_overlay() -> void:
 	_choice_overlay = ColorRect.new()
-	_choice_overlay.color = Color(0, 0, 0, 0.55)
+	_choice_overlay.color = Color(0, 0, 0, 0.72)
 	_choice_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_choice_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_choice_overlay.visible = false
@@ -670,37 +782,56 @@ func _build_choice_overlay() -> void:
 	center.add_child(_reroll_button)
 
 
+## 카드: 위에 종류 그림(육각형), 그 아래 종류 / 이름 / 설명. 모두 가운데 정렬.
 func _make_card(option: Dictionary, index: int) -> Button:
 	var color: Color = option["color"]
 	var card := Button.new()
 	card.focus_mode = Control.FOCUS_NONE
-	card.custom_minimum_size = Vector2(340, 260)
-	card.add_theme_stylebox_override("normal", _neon_box(color, 0.85, 12))
-	var hover := _neon_box(color, 0.85, 24)
-	hover.bg_color = Color(color, 0.14)
+	card.custom_minimum_size = Vector2(340, 330)
+	card.add_theme_stylebox_override("normal", _neon_box(color, 0.88, 12))
+	var hover := _neon_box(color, 0.88, 26)
+	hover.bg_color = Color(color.darkened(0.82), 0.95)
+	hover.set_border_width_all(3)
 	card.add_theme_stylebox_override("hover", hover)
 	card.add_theme_stylebox_override("pressed", hover)
 	card.pressed.connect(func() -> void: option_chosen.emit(index))
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 28
-	box.offset_right = -28
-	box.offset_top = 28
-	box.offset_bottom = -28
-	box.add_theme_constant_override("separation", 14)
+	box.offset_left = 26
+	box.offset_right = -26
+	box.offset_top = 30
+	box.offset_bottom = -26
+	box.add_theme_constant_override("separation", 10)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(box)
-	var tag := _make_label(Color(color, 0.7), 16, 600)
+	var emblem := CardEmblem.new(CardEmblem.kind_for(option), color, 88.0)
+	emblem.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var tag := _make_label(Color(color, 0.65), 16, 700)
 	tag.text = Loc.t(option.get("tag", ""))
 	var title := _make_label(color, 34, 800, 0.2)
 	title.text = option["title"]
-	var desc := _make_label(Color(1, 1, 1, 0.85), 19, 500)
+	var desc := _make_label(Color(1, 1, 1, 0.8), 19, 500)
 	desc.text = option["desc"]
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(284, 0)
+	desc.custom_minimum_size = Vector2(288, 0)
+	desc.label_settings.line_spacing = 4
+	for l in [tag, title, desc]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(emblem)
+	box.add_child(_spacer(4))
 	for c in [tag, title, desc]:
 		box.add_child(c)
+	# 설명이 길면 카드를 그만큼 길게 (Button은 안쪽 글에 맞춰 자라지 않는다)
+	_fit_card.call_deferred(card, box)
 	return card
+
+
+func _fit_card(card: Button, box: VBoxContainer) -> void:
+	if not is_instance_valid(card):
+		return
+	var need := box.get_combined_minimum_size().y - box.offset_bottom + box.offset_top
+	if need > card.custom_minimum_size.y:
+		card.custom_minimum_size.y = need
 
 
 func _neon_box(color: Color, bg_alpha: float, glow: int) -> StyleBoxFlat:
@@ -742,6 +873,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		_:
 			return
 	get_viewport().set_input_as_handled()
+
+
+## 터치 화면(태블릿)에서는 키보드가 없으니 글 끝의 단축키 안내 "[Q]", "(R)", "(ENTER)"를 뺀다.
+static func key_hint(text: String) -> String:
+	if not DisplayServer.is_touchscreen_available():
+		return text
+	return strip_key_hint(text)
+
+
+## 글 끝의 단축키 안내를 뺀 글 ("타일 옮기기  1  [M]" -> "타일 옮기기  1")
+static func strip_key_hint(text: String) -> String:
+	var re := RegEx.new()
+	re.compile("\\s*[\\[(][A-Z]+[\\])]\\s*$")
+	return re.sub(text, "")
 
 
 ## 전체 화면 버튼을 보여 줄지: 웹(브라우저)이거나 터치 화면이면.
@@ -917,3 +1062,20 @@ static func make_neon_button(text: String, color: Color) -> Button:
 	button.add_theme_stylebox_override("pressed", hover)
 	button.add_theme_stylebox_override("disabled", disabled)
 	return button
+
+
+## 승리 화면 창 뒤의 큰 육각형 두 겹 (옅게).
+class VictoryHalo extends Control:
+	var color := Color.WHITE
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		for k in 2:
+			var r := size.y * (0.62 + 0.16 * k)
+			var pts := PackedVector2Array()
+			for i in 7:
+				pts.append(c + Vector2.from_angle(-PI / 2.0 + TAU * i / 6.0) * r)
+			draw_polyline(pts, Color(color, 0.12 - 0.05 * k), 2.0, true)
