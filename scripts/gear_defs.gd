@@ -1,7 +1,7 @@
 class_name GearDefs
 extends RefCounted
 ## 타일 장비. 타일마다 1칸, 레벨 SECOND_SLOT_LEVEL부터 2칸.
-## 칸이 꽉 찬 타일에 새로 달면 가장 먼저 단 장비가 빠진다. 같은 장비는 한 타일에 1개만.
+## 칸이 꽉 찬 타일에 새로 달면 교체 창에서 뺄 장비를 고른다 (Board.gear_swap_requested). 같은 장비는 한 타일에 1개만.
 ## attacks: 장착할 수 있는 타일의 공격 방식 (TileDefs의 attack 값).
 
 const DEFS := {

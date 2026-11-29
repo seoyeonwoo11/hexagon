@@ -325,10 +325,20 @@ func has_gear(gear_id: String) -> bool:
 	return gears.has(gear_id)
 
 
-## 장비 장착. 빈 칸이 있으면 채우고, 칸이 꽉 찼으면 가장 먼저 단 장비를 뺀다.
+## 장비 칸이 다 찼는지 (새로 달려면 하나를 빼야 함)
+func gears_full() -> bool:
+	return gears.size() >= gear_slots()
+
+
+## 장비 장착. 빈 칸이 있으면 채운다. 칸이 꽉 찼으면 replace_index 칸의 장비를 빼고 그 자리에 단다
+## (replace_index를 안 주면 가장 먼저 단 장비를 뺀다).
 ## 이미 단 장비는 다시 달지 않는다 (같은 장비 2개는 겹치지 않음).
-func equip(gear_id: String) -> void:
+func equip(gear_id: String, replace_index := -1) -> void:
 	if has_gear(gear_id):
+		return
+	if gears_full() and replace_index >= 0 and replace_index < gears.size():
+		gears[replace_index] = gear_id
+		queue_redraw()
 		return
 	while gears.size() >= gear_slots():
 		gears.pop_front()

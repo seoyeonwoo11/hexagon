@@ -24,6 +24,9 @@ signal move_pressed
 signal endless_pressed
 signal end_run_pressed
 signal close_tile_pressed
+## 장비 교체 창: 뺄 장비 칸을 골랐을 때 / 다른 타일 고르기
+signal gear_swap_chosen(index: int)
+signal gear_swap_cancelled
 ## 게임 끝내기 버튼을 두 번 눌렀을 때 (판을 바로 끝내고 결과창)
 signal quit_pressed
 
@@ -60,6 +63,11 @@ var _pause_actions: HBoxContainer
 var _quit_button: Button
 var _choice_overlay: ColorRect
 var _choice_row: HBoxContainer
+var _swap_overlay: ColorRect
+var _swap_row: HBoxContainer
+var _swap_new: Label
+var _swap_new_emblem: CardEmblem
+var _swap_hint: Label
 ## 카드 아래 다시 뽑기 버튼 (판 안 돈으로, 웨이브마다 1번)
 var _reroll_button: Button
 var _reroll_icon: RerollIcon
@@ -133,6 +141,7 @@ func _ready() -> void:
 	_build_tile_panel(root)
 	_build_actions(root)
 	_build_choice_overlay()
+	_build_gear_swap()
 
 	# 가운데 오버레이
 	_overlay = ColorRect.new()
@@ -448,7 +457,8 @@ func show_choices(options: Array) -> void:
 	for child in _choice_row.get_children():
 		child.queue_free()
 	for i in options.size():
-		_choice_row.add_child(_make_card(options[i], i))
+		var index := i
+		_choice_row.add_child(_make_card(options[i], func() -> void: option_chosen.emit(index)))
 	_choice_overlay.visible = true
 
 
@@ -740,8 +750,88 @@ func _build_choice_overlay() -> void:
 	center.add_child(_reroll_button)
 
 
+## 장비 교체 창: 장비 칸이 꽉 찬 타일에 새 장비를 달 때 어느 장비를 뺄지 고른다.
+## 위에 새 장비, 가운데 지금 단 장비 카드(누르면 그 장비가 빠지고 새 장비가 들어감), 아래 다른 타일 고르기.
+func _build_gear_swap() -> void:
+	_swap_overlay = ColorRect.new()
+	_swap_overlay.color = Color(0, 0, 0, 0.72)
+	_swap_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_swap_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_swap_overlay.visible = false
+	# 오른쪽 클릭 = 다른 타일 고르기 (장착 모드의 오른쪽 클릭과 같게)
+	_swap_overlay.gui_input.connect(func(event: InputEvent) -> void:
+		var mb := event as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+			_swap_overlay.accept_event()
+			gear_swap_cancelled.emit())
+	add_child(_swap_overlay)
+	var center := VBoxContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	center.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	center.grow_vertical = Control.GROW_DIRECTION_BOTH
+	center.add_theme_constant_override("separation", 26)
+	_swap_overlay.add_child(center)
+	var title := _make_label(Color.WHITE, 44, 800, 0.25)
+	title.text = Loc.t("SWAP GEAR")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center.add_child(title)
+	# 새 장비: 작은 그림 + 이름
+	var new_row := HBoxContainer.new()
+	new_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	new_row.add_theme_constant_override("separation", 14)
+	center.add_child(new_row)
+	_swap_new_emblem = CardEmblem.new("", Color.WHITE, 44.0)
+	_swap_new_emblem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	new_row.add_child(_swap_new_emblem)
+	_swap_new = _make_label(Color.WHITE, 30, 800, 0.2)
+	_swap_new.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	new_row.add_child(_swap_new)
+	_swap_hint = _make_label(Color(1, 1, 1, 0.75), 22, 500)
+	_swap_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	center.add_child(_swap_hint)
+	_swap_row = HBoxContainer.new()
+	_swap_row.add_theme_constant_override("separation", 32)
+	_swap_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(_swap_row)
+	var back := make_neon_button(Loc.t("PICK ANOTHER TILE"), NEON_CYAN)
+	back.custom_minimum_size = Vector2(340, 68)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.pressed.connect(func() -> void: gear_swap_cancelled.emit())
+	center.add_child(back)
+
+
+## 장비 교체 창 열기: tile = 칸이 꽉 찬 타일, new_gear = 새로 달 장비 id.
+func show_gear_swap(tile: HexTile, new_gear: String) -> void:
+	var ndef := GearDefs.get_def(new_gear)
+	var ncolor: Color = ndef["color"]
+	_swap_new_emblem.setup("gear:" + new_gear, ncolor)
+	_swap_new.text = Loc.t("NEW  %s") % ndef["name"]
+	_set_label_color(_swap_new, ncolor)
+	_swap_hint.text = Loc.t("%s gear slots are full. Tap the gear to take off.") \
+			% tile.display_name
+	for child in _swap_row.get_children():
+		child.queue_free()
+	for i in tile.gears.size():
+		var id := tile.gears[i]
+		var gdef := GearDefs.get_def(id)
+		var index := i
+		var card := _make_card({"type": "gear", "gear": id, "tag": "TAKE OFF",
+				"title": gdef["name"], "desc": Loc.t(gdef["desc"]), "color": gdef["color"]},
+				func() -> void: gear_swap_chosen.emit(index))
+		_swap_row.add_child(card)
+	_swap_overlay.visible = true
+
+
+func hide_gear_swap() -> void:
+	_swap_overlay.visible = false
+
+
+func is_gear_swap_open() -> bool:
+	return _swap_overlay.visible
+
+
 ## 카드: 위에 종류 그림(육각형), 그 아래 종류 / 이름 / 설명. 모두 가운데 정렬.
-func _make_card(option: Dictionary, index: int) -> Button:
+func _make_card(option: Dictionary, on_press: Callable) -> Button:
 	var color: Color = option["color"]
 	var card := Button.new()
 	card.focus_mode = Control.FOCUS_NONE
@@ -752,7 +842,7 @@ func _make_card(option: Dictionary, index: int) -> Button:
 	hover.set_border_width_all(3)
 	card.add_theme_stylebox_override("hover", hover)
 	card.add_theme_stylebox_override("pressed", hover)
-	card.pressed.connect(func() -> void: option_chosen.emit(index))
+	card.pressed.connect(on_press)
 	var box := VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 26
@@ -814,6 +904,10 @@ static func neon_box(color: Color, bg_alpha: float, glow: int) -> StyleBoxFlat:
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
+		return
+	if is_gear_swap_open() and key.keycode == KEY_ESCAPE:
+		gear_swap_cancelled.emit()
+		get_viewport().set_input_as_handled()
 		return
 	match key.keycode:
 		KEY_SPACE:

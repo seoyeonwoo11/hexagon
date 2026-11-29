@@ -237,6 +237,35 @@ func _run() -> void:
 	slot_tile.equip("splitter")
 	_check(slot_tile.gears == ["scope", "splitter"], "full slots drop the oldest gear")
 	_check(slot_tile.target_count() == 2 + slot_tile.extra_beams, "splitter works in second slot")
+	slot_tile.equip("crit", 1)
+	_check(slot_tile.gears == ["scope", "crit"], "equip with index replaces that slot")
+
+	# 장비 교체 창: 칸이 꽉 찬 타일을 고르면 바로 달지 않고 뺄 장비를 고른다
+	_game.state = Game.State.CHOOSING
+	_game.current_options = [{"type": "gear", "gear": "igniter", "title": "IGNITER",
+			"color": Color.WHITE}]
+	_game.choose_option(0)
+	_check(board.try_equip(slot_tile.coord) == null, "full tile does not equip right away")
+	_check(board.is_swapping() and _game.hud.is_gear_swap_open(), "full tile opens swap window")
+	_check(slot_tile.gears == ["scope", "crit"], "gear unchanged while choosing")
+	_check(_game.state == Game.State.EQUIPPING, "still equipping while swap window open")
+	_game.cancel_gear_swap()
+	_check(not board.is_swapping() and not _game.hud.is_gear_swap_open() and board.is_equipping(),
+			"cancel swap -> back to picking a tile")
+	_check(slot_tile.gears == ["scope", "crit"], "cancel keeps gear")
+	board.try_equip(slot_tile.coord)
+	_game.choose_gear_swap(0)
+	_check(slot_tile.gears == ["igniter", "crit"], "chosen slot (first) is replaced")
+	_check(not board.is_swapping() and not board.is_equipping() and not _game.hud.is_gear_swap_open(),
+			"swap done -> equip finished")
+	_check(_game.state == Game.State.INTERMISSION, "swap -> intermission")
+	_game.state = Game.State.CHOOSING
+	_game.current_options = [{"type": "gear", "gear": "scope", "title": "SCOPE",
+			"color": Color.WHITE}]
+	_game.choose_option(0)
+	board.try_equip(slot_tile.coord)
+	_game.choose_gear_swap(1)
+	_check(slot_tile.gears == ["igniter", "scope"], "chosen slot (second) is replaced")
 	var bank_preview := bank_tile
 	while bank_preview.level < GearDefs.SECOND_SLOT_LEVEL - 1:
 		bank_preview.upgrade()

@@ -10,6 +10,8 @@ signal tile_destroyed(tile: HexTile)
 signal tile_selected(tile: HexTile)
 signal placement_finished(tile: HexTile)
 signal equip_finished(tile: HexTile)
+## 장비 칸이 꽉 찬 타일을 골랐을 때: 어느 장비를 뺄지 고르는 창을 띄운다 (confirm_swap / cancel_swap)
+signal gear_swap_requested(tile: HexTile, gear_id: String)
 signal move_finished(tile: HexTile)
 signal core_destroyed
 
@@ -38,6 +40,8 @@ var stats := DamageStats.new()
 var placing_kind := ""
 ## 장착 중인 장비 id. 빈 문자열이면 장착 모드가 아님.
 var equipping_gear := ""
+## 장비 교체 창이 열려 있는 타일 (칸이 꽉 찬 타일을 골랐을 때). null이면 창이 없음.
+var swap_tile: HexTile
 var selected_tile: HexTile
 ## 영구 강화(HARD SHELL)로 새 타일 최대 체력에 곱하는 값
 var tile_hp_mult := 1.0
@@ -69,6 +73,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed:
 		return
+	if is_swapping():
+		return  # 교체 창이 입력을 받는다
 	var cell := HexGrid.pixel_to_axial(get_local_mouse_position(), hex_size)
 	if mb.button_index == MOUSE_BUTTON_LEFT:
 		if is_placing():
@@ -175,13 +181,45 @@ func equippable_tiles() -> Array[HexTile]:
 
 
 ## 장착 모드에서 coord의 타일에 장비를 단다. 장착할 수 없으면 null.
+## 타일의 장비 칸이 꽉 찼으면 바로 달지 않고 교체 창을 연다 (gear_swap_requested, null을 돌려줌).
 func try_equip(coord: Vector2i) -> HexTile:
-	if not is_equipping():
+	if not is_equipping() or is_swapping():
 		return null
 	var tile: HexTile = tiles.get(coord)
 	if tile == null or not GearDefs.can_equip(equipping_gear, tile):
 		return null
-	tile.equip(equipping_gear)
+	if tile.gears_full():
+		swap_tile = tile
+		queue_redraw()
+		gear_swap_requested.emit(tile, equipping_gear)
+		return null
+	return _finish_equip(tile, -1)
+
+
+func is_swapping() -> bool:
+	return swap_tile != null
+
+
+## 교체 창에서 고른 칸(index)의 장비를 빼고 새 장비를 단다.
+func confirm_swap(index: int) -> HexTile:
+	if not is_swapping() or not is_equipping():
+		return null
+	var tile := swap_tile
+	swap_tile = null
+	if not is_instance_valid(tile) or index < 0 or index >= tile.gears.size():
+		queue_redraw()
+		return null
+	return _finish_equip(tile, index)
+
+
+## 교체 창 닫기: 장비를 달지 않고 다시 타일 고르기로 돌아간다.
+func cancel_swap() -> void:
+	swap_tile = null
+	queue_redraw()
+
+
+func _finish_equip(tile: HexTile, replace_index: int) -> HexTile:
+	tile.equip(equipping_gear, replace_index)
 	equipping_gear = ""
 	queue_redraw()
 	equip_finished.emit(tile)
@@ -320,7 +358,7 @@ func _draw() -> void:
 	if is_equipping():
 		var gear_color: Color = GearDefs.get_def(equipping_gear)["color"]
 		for tile in equippable_tiles():
-			var hovered := _has_hover and _hover == tile.coord
+			var hovered := (_has_hover and _hover == tile.coord) or tile == swap_tile
 			var pulse := 0.6 + 0.25 * sin(Time.get_ticks_msec() / 150.0)
 			NeonDraw.hexagon(self, tile.position, hex_size * 1.08, gear_color,
 					1.0 if hovered else pulse, 3.0 if hovered else 2.0)
