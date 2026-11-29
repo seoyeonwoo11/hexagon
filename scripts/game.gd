@@ -126,10 +126,13 @@ func _ready() -> void:
 	board.core_destroyed.connect(_on_core_destroyed)
 	board.placement_finished.connect(_on_placement_finished)
 	board.equip_finished.connect(_on_equip_finished)
+	board.gear_swap_requested.connect(_on_gear_swap_requested)
 	hud.pause_pressed.connect(toggle_pause)
 	hud.speed_pressed.connect(toggle_speed)
 	hud.restart_pressed.connect(_on_restart_pressed)
 	hud.option_chosen.connect(choose_option)
+	hud.gear_swap_chosen.connect(choose_gear_swap)
+	hud.gear_swap_cancelled.connect(cancel_gear_swap)
 	hud.reroll_pressed.connect(reroll)
 	hud.upgrade_pressed.connect(upgrade_selected)
 	hud.skill_pressed.connect(use_skill)
@@ -475,6 +478,28 @@ func _on_placement_finished(_tile: HexTile) -> void:
 		_start_intermission()
 
 
+func _on_gear_swap_requested(tile: HexTile, gear_id: String) -> void:
+	Sfx.play("card")
+	hud.show_gear_swap(tile, gear_id)
+
+
+## 장비 교체 창에서 뺄 장비(index 칸)를 골랐을 때
+func choose_gear_swap(index: int) -> void:
+	if state != State.EQUIPPING or not board.is_swapping():
+		return
+	hud.hide_gear_swap()
+	board.confirm_swap(index)
+
+
+## 장비 교체 창 닫기: 장비는 그대로 들고 다른 타일을 고른다
+func cancel_gear_swap() -> void:
+	if not board.is_swapping():
+		hud.hide_gear_swap()
+		return
+	hud.hide_gear_swap()
+	board.cancel_swap()
+
+
 func _on_equip_finished(_tile: HexTile) -> void:
 	Sfx.play("equip")
 	if state == State.EQUIPPING:
@@ -748,6 +773,8 @@ func quit_run() -> void:
 		board.cancel_move()
 	board.placing_kind = ""
 	board.equipping_gear = ""
+	board.cancel_swap()
+	hud.hide_gear_swap()
 	board.queue_redraw()
 	current_options = []
 	hud.hide_overlay()
