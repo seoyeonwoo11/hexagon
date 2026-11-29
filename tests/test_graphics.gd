@@ -86,4 +86,32 @@ func _run_cache() -> void:
 		if String(k).begins_with("enemy|grunt|"):
 			keys += 1
 	_check(keys == 1, "two grunts share one stored body mesh (%d)" % keys)
+	# 저장소에서 버려져도 화면에 그려 둔 메시는 노드가 붙잡고 있어야 한다 (안 그러면 타일이 사라짐)
+	var mesh: ArrayMesh = NeonDraw._meshes["test|shape"]
+	var held: Array = c.get_meta(NeonDraw._HOLD, [])
+	_check(held.size() == 3 and held[0] == mesh, "drawn mesh is held by the node (%d)" % held.size())
+	var weak: WeakRef = weakref(mesh)
+	mesh = null
+	held = []
+	NeonDraw._meshes.erase("test|shape")
+	_check(weak.get_ref() != null, "dropping a drawn mesh from the store keeps it alive")
+	# 다시 그리면 (begin) 붙잡던 메시를 놓는다
+	NeonDraw.begin(c)
+	NeonDraw.flush()
+	_check(weak.get_ref() == null, "redrawing releases the old mesh")
+	# 가득 차면 가장 오래 안 쓴 것부터 버린다 (최근에 쓴 것은 남음)
+	var saved: Dictionary = NeonDraw._meshes.duplicate()
+	NeonDraw._meshes.clear()
+	var build := func() -> void:
+		NeonDraw.polyline(c, PackedVector2Array([Vector2.ZERO, Vector2(10, 0)]), Color.RED)
+	NeonDraw.begin(c)
+	for i in NeonDraw.CACHE_MAX:
+		NeonDraw.cached(c, "lru|%d" % i, build)
+	NeonDraw.cached(c, "lru|0", build)
+	NeonDraw.cached(c, "lru|new", build)
+	NeonDraw.flush()
+	_check(NeonDraw.cache_size() == NeonDraw.CACHE_KEEP + 1, "full store trims to CACHE_KEEP (%d)" % NeonDraw.cache_size())
+	_check(NeonDraw._meshes.has("lru|0") and not NeonDraw._meshes.has("lru|1"),
+			"recently used mesh survives the trim, the oldest is dropped")
+	NeonDraw._meshes = saved
 	c.queue_free()

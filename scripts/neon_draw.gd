@@ -15,6 +15,11 @@ extends RefCounted
 ## 다음부터는 저장된 메시를 그대로 그린다 (같은 종류의 적, 같은 레벨의 타일은 메시 하나를 같이 씀).
 ## 움직임(회전, 크기, 깜빡임)은 노드의 rotation / scale / modulate로만 바꾸고 다시 그리지 않는다.
 ## 색이 계속 변하는 경우(화상 깜빡임 등)는 quantize()로 색을 1/64 단계로 맞춰 저장된 모양을 다시 쓴다.
+##
+## 저장된 메시 지우기: 그려 둔 메시는 그 노드가 다음에 다시 그릴 때까지 노드가 직접 붙잡고 있다
+## (_HOLD 메타). 저장소가 가득 차서 오래된 메시를 버려도 화면에 그려져 있는 것은 사라지지 않는다.
+## (예전에는 1500개가 차면 통째로 비워서, 다시 그리지 않는 타일들이 화면에서 사라졌다.
+## 적이 많이 맞아 깜빡임 색이 많아지는 후반에 10초마다 한 번꼴로 생겼다.)
 
 ## 성능: 겹 수가 그리기 양에 그대로 곱해진다. 실제 빛 번짐은 WorldEnvironment 글로우가 더해 줌.
 const GLOW_LAYERS := 2
@@ -25,14 +30,21 @@ static var _canvas: CanvasItem = null
 static var _pts := PackedVector2Array()
 static var _cols := PackedColorArray()
 static var _idx := PackedInt32Array()
-## key -> ArrayMesh (빈 모양이면 null). 너무 많아지면 비우고 다시 쌓는다.
+## key -> ArrayMesh (빈 모양이면 null). 쓴 순서대로 (가장 최근에 쓴 것이 맨 뒤).
+## CACHE_MAX를 넘으면 가장 오래 안 쓴 것부터 CACHE_KEEP개만 남기고 버린다.
 static var _meshes := {}
-const CACHE_MAX := 1500
+const CACHE_MAX := 4000
+const CACHE_KEEP := 3000
+## 노드가 지금 화면에 그려 둔 메시 목록 (메타 이름). 저장소에서 버려져도 이것 때문에 살아 있다.
+const _HOLD := &"_neon_meshes"
 
 
 ## canvas의 _draw 안에서 부른다. 이후 NeonDraw 그리기는 모았다가 flush()에서 한 번에.
 static func begin(canvas: CanvasItem) -> void:
 	_canvas = canvas
+	# _draw가 다시 불리면 예전 그리기 명령은 지워지므로, 붙잡고 있던 메시도 놓아 준다
+	if canvas.has_meta(_HOLD):
+		canvas.remove_meta(_HOLD)
 	_pts.clear()
 	_cols.clear()
 	_idx.clear()
@@ -57,6 +69,9 @@ static func cached(canvas: CanvasItem, key: String, build: Callable) -> void:
 	var mesh: ArrayMesh
 	if _meshes.has(key):
 		mesh = _meshes[key]
+		# 맨 뒤로 옮겨서 "최근에 씀" 표시
+		_meshes.erase(key)
+		_meshes[key] = mesh
 	else:
 		var pts := _pts
 		var cols := _cols
@@ -70,12 +85,28 @@ static func cached(canvas: CanvasItem, key: String, build: Callable) -> void:
 		_cols = cols
 		_idx = idx
 		if _meshes.size() >= CACHE_MAX:
-			_meshes.clear()
+			_trim()
 		_meshes[key] = mesh
 	if mesh == null:
 		return
 	_emit()
 	canvas.draw_mesh(mesh, null)
+	# draw_mesh는 메시를 붙잡지 않는다. 저장소에서 버려지면 메시가 지워져 화면에서도 사라지므로
+	# 이 노드가 다시 그릴 때까지 직접 붙잡아 둔다.
+	var held: Array = canvas.get_meta(_HOLD) if canvas.has_meta(_HOLD) else []
+	if held.is_empty():
+		canvas.set_meta(_HOLD, held)
+	held.append(mesh)
+
+
+## 가장 오래 안 쓴 메시부터 버려서 CACHE_KEEP개만 남긴다 (그려져 있는 것은 노드가 붙잡고 있어 안전).
+static func _trim() -> void:
+	var drop := _meshes.size() - CACHE_KEEP
+	for k in _meshes.keys():
+		if drop <= 0:
+			break
+		_meshes.erase(k)
+		drop -= 1
 
 
 ## 지금까지 모은 삼각형을 그리기 명령 하나로 내보낸다.
