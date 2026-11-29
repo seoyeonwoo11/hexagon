@@ -78,7 +78,7 @@ func _run() -> void:
 	_game._process(6.5)
 	_check(absf(laser.damage() - base) < 0.001, "overdrive ends")
 	_check(_game.skill_cooldown > 0.0, "still cooling down")
-	_game._process(40.0)
+	_game._process(_game.skill_cooldown_max() + 1.0)
 	_check(_game.skill_ready(), "cooldown finishes")
 
 	# FREEZE: 적이 움직이지 않음
