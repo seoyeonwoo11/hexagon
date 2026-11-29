@@ -7,8 +7,8 @@ extends CanvasLayer
 ## - 가운데: 일시정지/게임 오버 오버레이 (화면을 어둡게 덮음)
 ## 일시정지 중에도 동작해야 하므로 PROCESS_MODE_ALWAYS.
 ## 일시정지 중에는 화면 아무 데나 누르거나 PLAY 버튼으로 이어서 한다.
-## 오른쪽 위 맨 왼쪽 '게임 끝내기': 한 번 누르면 '다시 누르면 끝' 으로 바뀌고 QUIT_CONFIRM_MS 안에
-## 한 번 더 누르면 판을 끝내고 결과창으로 (태블릿에서 잘못 눌러 판이 끝나는 걸 막음).
+## 일시정지 창 (PAUSE 버튼으로 연다): 계속 / 소리 / 게임 끝내기 버튼과 타일별 피해 표.
+## 게임 끝내기는 판을 바로 끝내고 결과창으로 간다.
 ## 단축키: Space = 일시정지, F = 배속 전환, R = 게임 오버 후 재시작, F11 = 전체 화면.
 ## 터치(태블릿/웹): 모든 조작에 화면 버튼이 있다 (스킬, 옮기기, 정보 창 CLOSE, 전체 화면 FULL).
 ## 탭은 왼쪽 클릭으로 처리된다 (Godot의 터치 → 마우스 흉내).
@@ -32,8 +32,8 @@ const NEON_PINK := Color(1.0, 0.2, 0.8)
 const NEON_YELLOW := Color(1.0, 0.85, 0.1)
 const MARGIN := 40
 const FONT := preload("res://assets/fonts/Orbitron.ttf")
-## 게임 끝내기 확인을 기다리는 시간 (실제 시간, 배속/일시정지 무관)
-const QUIT_CONFIRM_MS := 3000
+## 일시정지 창 버튼 크기 (태블릿에서 누르기 쉽게 크게)
+const PAUSE_BUTTON_SIZE := Vector2(230, 76)
 
 var _money_label: Label
 var _money_icon: CoinIcon
@@ -55,9 +55,9 @@ var _skill_fill: FillMeter
 var _skill_color := Color(0, 0, 0, 0)
 var _move_button: Button
 var _speed_button: Button
-## 게임 끝내기 버튼과 확인 대기 끝 시각 (Time.get_ticks_msec, 0이면 대기 안 함)
+## 일시정지 창의 버튼 줄 (계속 / 소리 / 게임 끝내기)
+var _pause_actions: HBoxContainer
 var _quit_button: Button
-var _quit_armed_until := 0
 var _choice_overlay: ColorRect
 var _choice_row: HBoxContainer
 ## 카드 아래 다시 뽑기 버튼 (판 안 돈으로, 웨이브마다 1번)
@@ -116,12 +116,8 @@ func _ready() -> void:
 	root.add_child(buttons)
 	_pause_button = _make_button(Loc.t("PAUSE"), pause_pressed)
 	_speed_button = _make_button("1x", speed_pressed)
-	_quit_button = _make_quit_button()
-	_disarm_quit()
-	buttons.add_child(_quit_button)
 	if wants_fullscreen_button():
 		buttons.add_child(make_fullscreen_button())
-	buttons.add_child(SoundPanel.make_button())
 	buttons.add_child(_pause_button)
 	buttons.add_child(_speed_button)
 
@@ -142,7 +138,7 @@ func _ready() -> void:
 	_overlay = ColorRect.new()
 	_overlay.color = Color(0, 0, 0, 0.6)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# 일시정지 화면은 아무 데나 누르면(탭) 이어서 한다. 키보드가 없는 모바일용.
+	# 일시정지 화면은 버튼 밖 아무 데나 눌러도(탭) 이어서 한다. 키보드가 없는 모바일용.
 	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.gui_input.connect(_on_overlay_input)
 	_overlay.visible = false
@@ -159,6 +155,7 @@ func _ready() -> void:
 	for l in [_overlay_title, _overlay_sub]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		center.add_child(l)
+	_build_pause_actions(center)
 	# 일시정지 때만: 타일별 웨이브 피해 표
 	_stats_panel = StatsPanel.new()
 	_stats_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -376,62 +373,28 @@ func set_paused(paused: bool) -> void:
 	_pause_button.text = Loc.t("PLAY") if paused else Loc.t("PAUSE")
 
 
-## 게임 끝내기 버튼 보이기 (판이 진행 중일 때만). 숨기면 확인 대기도 풀린다.
+## 게임 끝내기 버튼을 쓸 수 있는지 (판이 진행 중일 때만).
 func set_quit_visible(shown: bool) -> void:
 	_quit_button.visible = shown
-	_disarm_quit()
 
 
-func is_quit_armed() -> bool:
-	return _quit_armed_until > 0
-
-
-## 게임 끝내기 버튼을 누름: 첫 번째는 확인 대기, 대기 중 두 번째면 quit_pressed.
-func press_quit() -> void:
-	if not _quit_button.visible:
-		return
-	if is_quit_armed():
-		_disarm_quit()
-		quit_pressed.emit()
-		return
-	_quit_armed_until = Time.get_ticks_msec() + QUIT_CONFIRM_MS
-	_quit_button.text = Loc.t("TAP AGAIN TO END")
-	_set_quit_style(Color.WHITE, 0.35)
-
-
-func _disarm_quit() -> void:
-	_quit_armed_until = 0
-	_quit_button.text = Loc.t("END GAME")
-	_set_quit_style(NEON_PINK, 0.0)
-
-
-func _process(_delta: float) -> void:
-	if _quit_armed_until > 0 and Time.get_ticks_msec() >= _quit_armed_until:
-		_disarm_quit()
-
-
-## 분홍 테두리 버튼. 높이를 다른 버튼(60)보다 조금 키워 태블릿에서 누르기 쉽게.
-func _make_quit_button() -> Button:
-	var button := _make_button(Loc.t("END GAME"), quit_pressed)
-	# _make_button은 누르면 바로 sig를 보내므로 그 연결을 끊고 두 번 누르기로 바꾼다.
-	for c in button.pressed.get_connections():
-		button.pressed.disconnect(c["callable"])
-	button.pressed.connect(press_quit)
-	button.custom_minimum_size = Vector2(210, 60)
-	button.visible = false
-	return button
-
-
-func _set_quit_style(color: Color, fill: float) -> void:
-	for state in ["normal", "hover", "pressed"]:
-		var box := _quit_button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
-		box.border_color = color
-		box.shadow_color = Color(color, 0.35)
-		box.bg_color = Color(NEON_PINK, fill if state == "normal" else maxf(fill, 0.15))
-		if state == "normal" and fill == 0.0:
-			box.bg_color = Color(0, 0, 0, 0.6)
-		_quit_button.add_theme_stylebox_override(state, box)
-	_quit_button.add_theme_color_override("font_color", color)
+## 일시정지 창 버튼 줄: 계속 / 소리 / 게임 끝내기. 일시정지 때만 보인다.
+func _build_pause_actions(center: VBoxContainer) -> void:
+	_pause_actions = HBoxContainer.new()
+	_pause_actions.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_pause_actions.add_theme_constant_override("separation", 24)
+	_pause_actions.visible = false
+	center.add_child(_pause_actions)
+	var resume := make_neon_button(Loc.t("RESUME"), NEON_CYAN)
+	resume.pressed.connect(func() -> void: pause_pressed.emit())
+	var sound := SoundPanel.make_button()
+	_quit_button = make_neon_button(Loc.t("END GAME"), NEON_PINK)
+	_quit_button.pressed.connect(func() -> void: quit_pressed.emit())
+	_quit_button.visible = false
+	for b in [resume, sound, _quit_button]:
+		b.custom_minimum_size = PAUSE_BUTTON_SIZE
+		b.add_theme_font_size_override("font_size", 28)
+		_pause_actions.add_child(b)
 
 
 func set_speed(multiplier: float) -> void:
@@ -455,8 +418,10 @@ func show_overlay(title: String, subtitle: String, color := NEON_CYAN,
 		stats: DamageStats = null) -> void:
 	_overlay_title.text = title
 	_overlay_sub.text = subtitle
+	_overlay_sub.visible = subtitle != ""
 	_set_label_color(_overlay_title, color)
 	_stats_panel.visible = stats != null
+	_pause_actions.visible = stats != null
 	if stats != null:
 		_stats_panel.show_stats(stats)
 	_overlay.visible = true
@@ -468,13 +433,6 @@ func hide_overlay() -> void:
 
 func is_overlay_visible() -> bool:
 	return _overlay.visible
-
-
-## 일시정지 화면 안내 문구: 터치 화면이면 탭, 아니면 Space/클릭.
-static func resume_hint() -> String:
-	if DisplayServer.is_touchscreen_available():
-		return Loc.t("TAP TO RESUME")
-	return Loc.t("SPACE OR CLICK TO RESUME")
 
 
 func _on_overlay_input(event: InputEvent) -> void:

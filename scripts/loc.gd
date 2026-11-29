@@ -95,7 +95,7 @@ const KO := {
 			"이 판을 이어서 합니다. %d웨이브 뒤로 웨이브마다 샤드를 더 받습니다.",
 	"END RUN": "판 끝내기",
 	"END GAME": "게임 끝내기",
-	"TAP AGAIN TO END": "다시 누르면 끝",
+	"RESUME": "계속하기",
 	"All %d waves cleared   -   +%d shards\nClears  %d":
 			"%d웨이브 모두 클리어   -   샤드 +%d\n클리어  %d번",
 	"TAP TO RESUME": "탭하면 계속",
