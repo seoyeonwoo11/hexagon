@@ -12,28 +12,29 @@ extends RefCounted
 ## shards: 이 스테이지에서 받는 SHARD 배율 (웨이브 몫과 클리어 보너스 모두).
 ## 처치 보상(돈)은 스테이지와 상관없이 같다. 강해지는 몫은 영구 강화가 맡는다.
 ## 1, 2스테이지 체력은 PR #22에서 0.8/1.4로 낮췄다가, 플레이해 보니 너무 쉬워서 0.9/1.6으로 되올렸다 (대신 보스를 세게).
+## 그 뒤 전체를 조금 더 어렵게: 적 체력 약 +10% (가장 쉬웠던 4스테이지는 +14%). 1스테이지 체력은 이제 기본(1.0).
 
 const STAGES := [
 	# 1: 기본 적 5종 (예전 그대로), 보스 MONOLITH
-	{"hp": 0.9, "damage": 1.0, "shards": 1.0, "color": Color(0.0, 0.95, 1.0),
+	{"hp": 1.0, "damage": 1.0, "shards": 1.0, "color": Color(0.0, 0.95, 1.0),
 			"unlock": "upgrade:bounty", "boss": "monolith", "enemies": {}},
 	# 2: 돌진하는 DASHER, 회복 MENDER. 보스 COMET
-	{"hp": 1.6, "damage": 1.2, "shards": 1.5, "color": Color(0.4, 1.0, 0.3),
+	{"hp": 1.75, "damage": 1.2, "shards": 1.5, "color": Color(0.4, 1.0, 0.3),
 			"unlock": "core:warp", "boss": "comet",
 			"enemies": {"grunt": 9.0, "runner": 3.0, "dasher": 4.0, "tank": 2.0, "splitter": 2.0,
 				"armored": 1.5, "mender": 1.2}},
 	# 3: 사라지는 PHANTOM, 두 번 갈라지는 HYDRA. 보스 WRAITH
-	{"hp": 2.4, "damage": 1.35, "shards": 2.0, "color": Color(1.0, 0.85, 0.1),
+	{"hp": 2.65, "damage": 1.35, "shards": 2.0, "color": Color(1.0, 0.85, 0.1),
 			"unlock": "loadout", "boss": "wraith",
 			"enemies": {"grunt": 8.0, "runner": 2.0, "dasher": 2.0, "phantom": 4.0, "tank": 2.0,
 				"splitter": 1.5, "armored": 1.5, "hydra": 1.5, "mender": 1.0}},
 	# 4: 보호막 AEGIS, 단단한 적 많이. 보스 BASTION
-	{"hp": 2.95, "damage": 1.5, "shards": 2.5, "color": Color(1.0, 0.5, 0.1),
+	{"hp": 3.35, "damage": 1.5, "shards": 2.5, "color": Color(1.0, 0.5, 0.1),
 			"unlock": "upgrade:tuning", "boss": "bastion",
 			"enemies": {"grunt": 9.0, "runner": 2.5, "dasher": 2.0, "phantom": 2.0, "tank": 2.0,
 				"splitter": 1.5, "armored": 2.0, "hydra": 1.2, "mender": 1.0, "aegis": 1.0}},
 	# 5: 전부. 보스 OVERLORD
-	{"hp": 4.0, "damage": 1.65, "shards": 3.0, "color": Color(1.0, 0.15, 0.6),
+	{"hp": 4.4, "damage": 1.65, "shards": 3.0, "color": Color(1.0, 0.15, 0.6),
 			"unlock": "", "boss": "overlord",
 			"enemies": {"grunt": 8.0, "runner": 3.0, "dasher": 2.5, "phantom": 2.5, "tank": 2.0,
 				"splitter": 1.5, "armored": 2.0, "hydra": 1.5, "mender": 1.2, "aegis": 1.2}},
