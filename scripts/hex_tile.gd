@@ -352,6 +352,9 @@ func apply_hit(enemy: Enemy, amount: float) -> void:
 		amount *= GearDefs.CRIT_MULT
 		enemy.flash_crit()
 		Sfx.play("crit")
+		if board != null and board.crit_fx != null:
+			board.crit_fx.spawn(enemy.global_position, amount * (1.0 - enemy.armor),
+					enemy.get_instance_id())
 	var pos := enemy.global_position
 	enemy.take_damage(amount, self)
 	if has_gear("detonator"):
