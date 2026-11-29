@@ -7,6 +7,8 @@ extends CanvasLayer
 ## - 가운데: 일시정지/게임 오버 오버레이 (화면을 어둡게 덮음)
 ## 일시정지 중에도 동작해야 하므로 PROCESS_MODE_ALWAYS.
 ## 일시정지 중에는 화면 아무 데나 누르거나 PLAY 버튼으로 이어서 한다.
+## 오른쪽 위 맨 왼쪽 '게임 끝내기': 한 번 누르면 '다시 누르면 끝' 으로 바뀌고 QUIT_CONFIRM_MS 안에
+## 한 번 더 누르면 판을 끝내고 결과창으로 (태블릿에서 잘못 눌러 판이 끝나는 걸 막음).
 ## 단축키: Space = 일시정지, F = 배속 전환, R = 게임 오버 후 재시작, F11 = 전체 화면.
 ## 터치(태블릿/웹): 모든 조작에 화면 버튼이 있다 (스킬, 옮기기, 정보 창 CLOSE, 전체 화면 FULL).
 ## 탭은 왼쪽 클릭으로 처리된다 (Godot의 터치 → 마우스 흉내).
@@ -22,12 +24,16 @@ signal move_pressed
 signal endless_pressed
 signal end_run_pressed
 signal close_tile_pressed
+## 게임 끝내기 버튼을 두 번 눌렀을 때 (판을 바로 끝내고 결과창)
+signal quit_pressed
 
 const NEON_CYAN := Color(0.0, 0.95, 1.0)
 const NEON_PINK := Color(1.0, 0.2, 0.8)
 const NEON_YELLOW := Color(1.0, 0.85, 0.1)
 const MARGIN := 40
 const FONT := preload("res://assets/fonts/Orbitron.ttf")
+## 게임 끝내기 확인을 기다리는 시간 (실제 시간, 배속/일시정지 무관)
+const QUIT_CONFIRM_MS := 3000
 
 var _money_label: Label
 var _money_icon: CoinIcon
@@ -48,6 +54,9 @@ var _skill_bar: ProgressBar
 var _skill_color := Color(0, 0, 0, 0)
 var _move_button: Button
 var _speed_button: Button
+## 게임 끝내기 버튼과 확인 대기 끝 시각 (Time.get_ticks_msec, 0이면 대기 안 함)
+var _quit_button: Button
+var _quit_armed_until := 0
 var _choice_overlay: ColorRect
 var _choice_row: HBoxContainer
 ## 카드 아래 다시 뽑기 버튼 (판 안 돈으로, 웨이브마다 1번)
@@ -124,6 +133,9 @@ func _ready() -> void:
 	root.add_child(buttons)
 	_pause_button = _make_button(Loc.t("PAUSE"), pause_pressed)
 	_speed_button = _make_button("1x", speed_pressed)
+	_quit_button = _make_quit_button()
+	_disarm_quit()
+	buttons.add_child(_quit_button)
 	if wants_fullscreen_button():
 		buttons.add_child(make_fullscreen_button())
 	buttons.add_child(SoundPanel.make_button())
@@ -313,6 +325,64 @@ func set_core(hp: float, max_hp: float) -> void:
 
 func set_paused(paused: bool) -> void:
 	_pause_button.text = Loc.t("PLAY") if paused else Loc.t("PAUSE")
+
+
+## 게임 끝내기 버튼 보이기 (판이 진행 중일 때만). 숨기면 확인 대기도 풀린다.
+func set_quit_visible(shown: bool) -> void:
+	_quit_button.visible = shown
+	_disarm_quit()
+
+
+func is_quit_armed() -> bool:
+	return _quit_armed_until > 0
+
+
+## 게임 끝내기 버튼을 누름: 첫 번째는 확인 대기, 대기 중 두 번째면 quit_pressed.
+func press_quit() -> void:
+	if not _quit_button.visible:
+		return
+	if is_quit_armed():
+		_disarm_quit()
+		quit_pressed.emit()
+		return
+	_quit_armed_until = Time.get_ticks_msec() + QUIT_CONFIRM_MS
+	_quit_button.text = Loc.t("TAP AGAIN TO END")
+	_set_quit_style(Color.WHITE, 0.35)
+
+
+func _disarm_quit() -> void:
+	_quit_armed_until = 0
+	_quit_button.text = Loc.t("END GAME")
+	_set_quit_style(NEON_PINK, 0.0)
+
+
+func _process(_delta: float) -> void:
+	if _quit_armed_until > 0 and Time.get_ticks_msec() >= _quit_armed_until:
+		_disarm_quit()
+
+
+## 분홍 테두리 버튼. 높이를 다른 버튼(60)보다 조금 키워 태블릿에서 누르기 쉽게.
+func _make_quit_button() -> Button:
+	var button := _make_button(Loc.t("END GAME"), quit_pressed)
+	# _make_button은 누르면 바로 sig를 보내므로 그 연결을 끊고 두 번 누르기로 바꾼다.
+	for c in button.pressed.get_connections():
+		button.pressed.disconnect(c["callable"])
+	button.pressed.connect(press_quit)
+	button.custom_minimum_size = Vector2(210, 60)
+	button.visible = false
+	return button
+
+
+func _set_quit_style(color: Color, fill: float) -> void:
+	for state in ["normal", "hover", "pressed"]:
+		var box := _quit_button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		box.border_color = color
+		box.shadow_color = Color(color, 0.35)
+		box.bg_color = Color(NEON_PINK, fill if state == "normal" else maxf(fill, 0.15))
+		if state == "normal" and fill == 0.0:
+			box.bg_color = Color(0, 0, 0, 0.6)
+		_quit_button.add_theme_stylebox_override(state, box)
+	_quit_button.add_theme_color_override("font_color", color)
 
 
 func set_speed(multiplier: float) -> void:

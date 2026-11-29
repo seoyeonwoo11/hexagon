@@ -103,7 +103,7 @@ func _ready() -> void:
 ## 결과창을 연다. d의 키:
 ##   victory (클리어했나), endless (무한 모드까지 갔나), stage, wave, best_wave (그 스테이지), new_best,
 ##   kills ({적 종류: 수}), time (실제 플레이 초), gold (번 돈), shards (받은 SHARD),
-##   stats (DamageStats)
+##   stats (DamageStats), quit (게임 끝내기 버튼으로 끝냈나)
 func show_results(d: Dictionary) -> void:
 	data = d
 	var won: bool = d.get("victory", false)
@@ -113,6 +113,8 @@ func show_results(d: Dictionary) -> void:
 		_tag.text = Loc.t("ENDLESS RUN OVER  -  %s DEFEATED") % boss_name
 	elif won:
 		_tag.text = Loc.t("%s DEFEATED") % boss_name
+	elif d.get("quit", false):
+		_tag.text = Loc.t("RUN ENDED")
 	else:
 		_tag.text = Loc.t("CORE DESTROYED")
 	_tag.text = "%s  -  %s" % [StageDefs.title(d.get("stage", 1)), _tag.text]

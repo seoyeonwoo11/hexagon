@@ -109,6 +109,8 @@ var results: ResultsScreen
 var best_at_start := 0
 ## 이번 판의 스테이지 (StageDefs). 적 체력과 피해, 받는 SHARD가 스테이지 배율만큼 커진다.
 var stage := 1
+## 게임 끝내기 버튼으로 판을 스스로 끝냈는지 (결과창 문구가 '코어 파괴' 대신 '게임 종료')
+var quit_early := false
 
 ## false면 시작 화면 없이 바로 판을 시작한다 (테스트, 자동 플레이용).
 static var hub_enabled := true
@@ -136,6 +138,7 @@ func _ready() -> void:
 	board.move_finished.connect(_on_move_finished)
 	hud.endless_pressed.connect(continue_endless)
 	hud.end_run_pressed.connect(end_run_after_victory)
+	hud.quit_pressed.connect(quit_run)
 	hud.set_money(money)
 	hud.set_wave(wave)
 	hud.set_speed(speed_multiplier)
@@ -177,6 +180,7 @@ func start_run() -> void:
 	_apply_core_type(Meta.core_type)
 	move_charges = MOVES_PER_WAVE
 	_update_actions()
+	hud.set_quit_visible(true)
 	hud.show_banner(Loc.t("%s  -  READY") % StageDefs.title(stage), StageDefs.color(stage))
 
 
@@ -693,6 +697,7 @@ func _on_victory() -> void:
 	hud.hide_banner()
 	hud.hide_boss_bar()
 	hud.show_tile_panel(null, 0)
+	hud.set_quit_visible(false)
 	get_tree().paused = true
 	Sfx.music("")
 	Sfx.play("victory")
@@ -707,6 +712,7 @@ func continue_endless() -> void:
 	_victory_open = false
 	endless = true
 	hud.hide_victory()
+	hud.set_quit_visible(true)
 	get_tree().paused = false
 	hud.set_wave(wave, endless)
 	Sfx.music("battle")
@@ -728,12 +734,35 @@ func end_run_after_victory() -> void:
 func _on_core_destroyed() -> void:
 	if is_over:
 		return
-	is_over = true
 	hud.set_core(0, board.core_tile().max_hp)
+	_finish_run()
+
+
+## 게임 끝내기 버튼: 판을 바로 끝내고 결과창으로. 코어가 부서졌을 때와 똑같이 SHARD를 받는다
+## (그때까지 깬 웨이브 몫). 클리어 화면에서는 그 화면의 END RUN을 쓴다.
+func quit_run() -> void:
+	if is_over or not started or _victory_open:
+		return
+	quit_early = true
+	if board.moving:
+		board.cancel_move()
+	board.placing_kind = ""
+	board.equipping_gear = ""
+	board.queue_redraw()
+	current_options = []
+	hud.hide_overlay()
+	hud.set_paused(false)
+	_finish_run()
+
+
+## 판 끝: 화면 정리, SHARD 정산, 결과창.
+func _finish_run() -> void:
+	is_over = true
 	hud.hide_banner()
 	hud.hide_choices()
 	hud.show_tile_panel(null, 0)
 	hud.hide_boss_bar()
+	hud.set_quit_visible(false)
 	if endless:
 		# 클리어 때 받은 몫은 빼고 그 뒤 웨이브만큼 더
 		Meta.finish_run(wave, Meta.shards_for_run(EnemyDefs.FINAL_WAVE + 1, stage), victory_shards,
@@ -761,6 +790,7 @@ func run_results() -> Dictionary:
 		"gold": money_earned,
 		"shards": Meta.last_run_shards,
 		"stats": board.stats,
+		"quit": quit_early,
 	}
 
 

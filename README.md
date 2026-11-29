@@ -43,12 +43,14 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_sound.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_stages.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_stage_enemies.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_shop.gd
+godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 ```
 
 ## 조작
 
 - Space 또는 PAUSE/PLAY 버튼: 일시정지 / 계속. 일시정지 중에는 화면 아무 데나 눌러도(탭) 이어서 한다. 일시정지 화면에 타일별 최근 7웨이브 피해 표 (총 피해 많은 순, 부서진 타일은 흐리게 X)
 - F: 1배속 / 2배속
+- 게임 끝내기 (END GAME) 버튼 (오른쪽 위 맨 왼쪽): 한 번 누르면 '다시 누르면 끝'으로 바뀌고, 3초 안에 한 번 더 누르면 판을 바로 끝내고 결과창으로. 일시정지 중에도 됨. SHARD는 코어가 부서졌을 때처럼 그때까지 깬 웨이브만큼
 - R: 게임 오버 후 재시작 (결과창에서도 됨)
 - Q: 코어 스킬 (왼쪽 아래 버튼, 막대가 차면 다시 쓸 수 있음)
 - M: 타일 옮기기. 웨이브마다 1번 (쌓이지 않음). 옮길 타일을 클릭한 뒤 갈 칸을 클릭. 다른 타일을 클릭하면 자리 바꾸기. 빈 칸은 다른 타일과 맞닿아 있어야 함. 코어는 제자리. 오른쪽 클릭으로 취소
@@ -152,7 +154,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_shop.gd
 
 ## 결과창
 
-판이 끝나면 (코어가 부서지거나, 클리어 뒤 END RUN) 시작 화면 전에 결과창이 뜹니다.
+판이 끝나면 (코어가 부서지거나, 게임 끝내기 버튼, 클리어 뒤 END RUN) 시작 화면 전에 결과창이 뜹니다.
 
 - 제목: GAME OVER (분홍) 또는 VICTORY (금색), 무한 모드까지 갔으면 "ENDLESS RUN OVER"
 - 숫자 카드 5장: 도달 웨이브 (최고 기록을 넘으면 NEW BEST), 처치 수, 플레이 시간 (실제 시간, 일시정지와 배속 무관), 번 돈 (시작 돈 제외, 쓴 돈은 안 뺌), 받은 SHARD
