@@ -178,8 +178,8 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
   - WARP CORE (30, 2스테이지를 깨야 살 수 있음): WARP, 모든 적을 코어 반대쪽으로 380 날려 보냄 (보스 150), 쿨다운 90초
 - 영구 강화 (처음엔 각 5레벨, 스테이지를 처음 깰 때마다 +3레벨): CORE PLATING 코어 체력 +25, POWER GRID 공격력 +8%, FAST CYCLE 공격 속도 +5%, HARD SHELL 타일 체력 +10%, SEED FUND 시작 돈 +$10
 - 스테이지 보상 강화 (5레벨 고정): BOUNTY 처치 보상 +8% (1스테이지 클리어), SKILL TUNING 코어 스킬 쿨다운 -7% (4스테이지 클리어)
-- 타일 구매: 처음엔 LASER, FROST, BOOSTER, BANK만 쓸 수 있고 SPARK(12), ARCHER(15), ORBIT(20), BURN(20), SHOCK(15), DRONE HIVE(25)는 SHARD로 사야 함 (예전에 PRISM을 샀다면 PRISM이 빠지면서 SHARD 20개를 돌려받음)
-- 출정 타일: 시작 화면 벌집에서 풀린 타일을 눌러 최대 6종(3스테이지를 깨면 7종)을 고름. 판에서는 고른 타일만 카드로 나옴. 새로 산 타일은 자리가 있으면 바로 들어감
+- 타일 구매: 처음엔 LASER, SPARK, FROST, BOOSTER, BANK 5개를 쓸 수 있고 ARCHER(15), ORBIT(20), BURN(20), SHOCK(15), DRONE HIVE(25)는 SHARD로 사야 함 (예전에 PRISM을 샀다면 PRISM이 빠지면서 SHARD 20개를 돌려받음)
+- 출정 타일: 시작 화면 벌집에서 풀린 타일을 눌러 정확히 5종을 고름 (3스테이지를 깨면 6번째 칸이 생기고, 그 칸은 채워도 비워도 됨). 5종이 안 되면 게임 시작 버튼이 꺼지고 버튼 위에 이유가 나옴. 가득 차면 먼저 하나를 빼야 다른 타일을 넣을 수 있음. 판에서는 고른 타일만 카드로 나옴. 새로 산 타일은 자리가 있으면 바로 들어감. 예전 저장에서 4종만 골라 두었다면 불러올 때 SPARK부터 채워 5종이 됨
 - 저장 위치: `user://meta.cfg` (Windows는 `%APPDATA%\Godot\app_userdata\Hexagon\`). 지우면 처음부터
 
 ## 강화 (타일 정보 창의 UPGRADE)

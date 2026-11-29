@@ -6,7 +6,8 @@ extends CanvasLayer
 ## 배치 (1920x1080 기준):
 ##   왼쪽  : 큰 벌집 모양 보드와 그 위 스테이지 고르기 (깬 스테이지 다음까지 열림, 깬 스테이지는 아래 점)
 ##           벌집 한가운데는 고른 코어: 누르면 코어 고르기 창(CorePanel)
-##           둘레 타일: 풀린 타일은 클릭해서 가져갈 타일(최대 6종)에 넣거나 빼고, 잠긴 타일은 상점 창
+##           둘레 타일: 풀린 타일은 클릭해서 가져갈 타일(정확히 5종)에 넣거나 빼고, 잠긴 타일은 상점 창
+##           5종이 안 되면 게임 시작 버튼이 꺼지고 그 위에 이유가 나온다
 ##   오른쪽: 게임 이름, 가진 SHARD, 메뉴 버튼 3개 (게임 시작 / 상점 / 설정)
 
 signal start_pressed
@@ -15,6 +16,8 @@ const SHARD_COLOR := Color(0.55, 1.0, 0.75)
 const LOCKED_COLOR := Color(0.36, 0.40, 0.47)
 const INK := Color(1, 1, 1, 0.85)
 const INK_DIM := Color(1, 1, 1, 0.5)
+## 타일이 모자라 시작할 수 없을 때 안내 글과 벌집 아래 숫자 색
+const WARN_COLOR := Color(1.0, 0.55, 0.35)
 const RULE := Color(1, 1, 1, 0.12)
 const SIDE_MARGIN := 120
 ## 임시(테스트용): + 키나 숫자 옆 + 버튼으로 SHARD 지급. 출시 전에 false로.
@@ -31,6 +34,8 @@ var _settings: SettingsPanel
 var _cores: CorePanel
 var _root: ColorRect
 var _stage_picker: StagePicker
+var _start_button: Button
+var _start_hint: Label
 
 
 func _ready() -> void:
@@ -116,6 +121,7 @@ func refresh() -> void:
 		return
 	_shards_value.set_value(Meta.shards)
 	_honeycomb.queue_redraw()
+	_refresh_start()
 	if is_cores_open():
 		_cores.refresh()
 	if _stage_picker != null:
@@ -132,11 +138,36 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER:
 		get_viewport().set_input_as_handled()
-		start_pressed.emit()
+		try_start()
 	elif DEBUG_FREE_SHARDS and (key.keycode == KEY_KP_ADD or key.keycode == KEY_EQUAL
 			or key.keycode == KEY_PLUS or key.unicode == 43):
 		get_viewport().set_input_as_handled()
 		add_debug_shards()
+
+
+## 게임 시작 (버튼, Enter). 출정 타일을 다 고르지 않았으면 시작하지 않는다.
+func try_start() -> void:
+	if not Meta.loadout_ready():
+		Sfx.play("deny")
+		return
+	start_pressed.emit()
+
+
+## 시작할 수 없는 이유 (시작할 수 있으면 "")
+static func start_block_reason() -> String:
+	if Meta.loadout_ready():
+		return ""
+	return Loc.t("Pick %d tiles to start (%d/%d)") % [Meta.MIN_LOADOUT, Meta.loadout_count(),
+			Meta.MIN_LOADOUT]
+
+
+func _refresh_start() -> void:
+	if _start_button == null:
+		return
+	var reason := start_block_reason()
+	_start_button.disabled = reason != ""
+	_start_button.tooltip_text = reason
+	_start_hint.text = reason
 
 
 ## 임시: SHARD 10개 지급 (저장됨).
@@ -190,14 +221,20 @@ func _build_menu(parent: Control) -> void:
 		plus.tooltip_text = Loc.t("Test only: +%d shards") % DEBUG_SHARD_AMOUNT
 		plus.pressed.connect(add_debug_shards)
 		parent.add_child(plus)
-	col.add_child(_spacer(48))
+	# 게임 시작 버튼 바로 위: 시작할 수 없는 이유 (자리는 늘 잡아 두어 버튼이 움직이지 않음)
+	_start_hint = Hud.make_label(WARN_COLOR, 22, 700)
+	_start_hint.name = "StartHint"
+	_start_hint.custom_minimum_size = Vector2(0, 48)
+	_start_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_start_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	col.add_child(_start_hint)
 
 	var menu := VBoxContainer.new()
 	menu.name = "Menu"
 	menu.add_theme_constant_override("separation", 18)
 	col.add_child(menu)
-	menu.add_child(_menu_button("StartButton", Loc.t("NEW GAME"), Hud.NEON_CYAN,
-			func() -> void: start_pressed.emit(), true))
+	_start_button = _menu_button("StartButton", Loc.t("NEW GAME"), Hud.NEON_CYAN, try_start, true)
+	menu.add_child(_start_button)
 	menu.add_child(_menu_button("ShopButton", Loc.t("SHOP"), SHARD_COLOR, func() -> void: open_window()))
 	menu.add_child(_menu_button("SettingsButton", Loc.t("SETTINGS"), Color(1, 1, 1, 0.8), open_settings))
 
@@ -356,9 +393,10 @@ class Honeycomb extends Control:
 	func _draw() -> void:
 		var c0 := _center()
 		# 아래쪽: 출정 타일 수 (위쪽 끝 칸은 9번째, 오른쪽 아래 칸은 10번째 타일 자리)
-		var full := Meta.loadout_full()
-		_text(c0 + Vector2(0, R * 3.05), "%d / %d" % [Meta.loadout.size(), Meta.max_loadout()],
-				roundi(20 * K), Color(1, 1, 1, 0.95) if full else Color(1, 1, 1, 0.7))
+		# 모자라서 시작할 수 없으면 주황
+		var color := Color(1, 1, 1, 0.95) if Meta.loadout_ready() else WARN_COLOR
+		_text(c0 + Vector2(0, R * 3.05), "%d / %d" % [Meta.loadout_count(), Meta.max_loadout()],
+				roundi(20 * K), color)
 		for cell in _cells:
 			var kind: String = _cells[cell]
 			var pos: Vector2 = c0 + HexGrid.axial_to_pixel(cell, R)
