@@ -282,7 +282,23 @@ func _run() -> void:
 	var dealt := tank.max_hp - tank.hp
 	var crit_avg := 1000.0 * (1.0 - GearDefs.CRIT_CHANCE + GearDefs.CRIT_CHANCE * GearDefs.CRIT_MULT)
 	_check(absf(dealt - crit_avg) < crit_avg * 0.12, "crit average damage (dealt %.0f, expected %.0f)" % [dealt, crit_avg])
+	# 치명타 표시: 같은 적에게 몰아친 치명타는 숫자 하나로 합쳐진다 (합 = 치명타로 준 피해)
+	var fx := board.crit_fx
+	_check(fx.shown_count() == 1, "crits on one enemy merge into one mark (%d)" % fx.shown_count())
+	var crit_part := dealt - 1000.0
+	var crit_total := crit_part / (GearDefs.CRIT_MULT - 1.0) * GearDefs.CRIT_MULT
+	_check(fx.shown_count() == 1 and absf(fx.shown_amounts()[0] - crit_total) < 0.01,
+			"merged mark shows crit total (%.1f vs %.1f)" % [fx.shown_amounts()[0], crit_total])
 	tank.queue_free()
+	# 서로 다른 적이 아주 많아도 표시는 MAX_SHOWN개까지만 (가장 오래된 것을 덮어씀)
+	for i in 60:
+		fx.spawn(Vector2(i * 10.0, 0.0), 10.0 + i, 1000 + i)
+	_check(fx.shown_count() == CritFx.MAX_SHOWN, "crit marks capped (%d)" % fx.shown_count())
+	_check(fx.shown_amounts().has(69.0) and not fx.shown_amounts().has(10.0), "newest marks kept")
+	fx._process(CritFx.DURATION + 0.01)
+	_check(fx.shown_count() == 0 and not fx.is_processing(), "crit marks fade out and fx sleeps")
+	_check(CritFx.format_amount(950.4) == "950!" and CritFx.format_amount(1240.0) == "1.2K!"
+			and CritFx.format_amount(52000.0) == "52K!", "crit number format")
 
 	# DETONATOR: 맞힐 때마다 폭발해 근처 다른 적에게 맞힌 피해의 45%, 멀리 있는 적은 무사
 	core.equip("detonator")

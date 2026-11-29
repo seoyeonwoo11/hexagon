@@ -68,7 +68,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 - SCOPE: 사거리 +40%
 - SPLITTER: 공격마다 대상 1명 추가, ORBIT은 구체 +1, DRONE HIVE는 드론 +1, BURN은 불길 +1 (FROST, SHOCK에는 못 닮)
 - IGNITER: 맞은 적에게 3초 화상 (BURN에는 못 닮)
-- CRIT LENS: 25% 확률로 3.5배 피해
+- CRIT LENS: 25% 확률로 3.5배 피해. 치명타가 뜨면 맞은 자리에 분홍 별빛과 큰 피해 숫자("350!")가 튀어나옴 (한 화면에 16개까지, 같은 적에게 연달아 뜨면 숫자 하나로 합침)
 - DETONATOR: 맞힐 때마다 그 자리에서 폭발해 반경 90 안 다른 적에게 맞힌 피해의 45%
 - BANK에는 장비를 달 수 없음
 

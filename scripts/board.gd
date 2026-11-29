@@ -26,6 +26,8 @@ const CORE := Vector2i.ZERO
 var tiles: Dictionary[Vector2i, HexTile] = {}
 ## 적은 이 레이어에 추가한다 (보드와 같은 좌표계, 타일 위에 그려짐).
 var enemy_layer: Node2D
+## 치명타 표시 (적 위에 그려짐)
+var crit_fx: CritFx
 ## 전체 강화 배율 (웨이브 클리어 카드로 오른다).
 var damage_mult := 1.0
 var rate_mult := 1.0
@@ -55,6 +57,9 @@ func _ready() -> void:
 	enemy_layer.name = "Enemies"
 	enemy_layer.z_index = 1
 	add_child(enemy_layer)
+	crit_fx = CritFx.new()
+	crit_fx.name = "CritFx"
+	add_child(crit_fx)
 	place_tile(CORE, "core")
 
 
