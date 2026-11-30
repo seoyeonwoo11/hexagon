@@ -92,6 +92,27 @@ func _run() -> void:
 		_check(GearDefs.can_equip(id, tile), "boomerang takes %s" % id)
 	tile.equip("splitter")
 	_check(thrower.fire() and thrower.active_count() == 2, "splitter throws two blades")
+	# 두 날은 서로 다른 적을 노린다: near/mid는 같은 방향(오른쪽)이라 둘째 날은 아래쪽 side로
+	var dirs: Array[float] = []
+	for b in thrower._blades:
+		if b["live"]:
+			dirs.append((b["dir"] as Vector2).angle())
+	dirs.sort()
+	_check(dirs.size() == 2 and absf(dirs[0]) < 0.05 and absf(dirs[1] - PI / 2.0) < 0.05,
+			"splitter blades aim at different enemies (%s)" % [dirs])
+	for i in 600:
+		thrower.tick(DT)
+	# 노릴 다른 적이 없으면 양옆으로 벌어진다
+	for e in [mid, side]:
+		e.queue_free()
+	await_free()
+	_check(thrower.fire() and thrower.active_count() == 2, "splitter with one enemy")
+	dirs.clear()
+	for b in thrower._blades:
+		if b["live"]:
+			dirs.append((b["dir"] as Vector2).angle())
+	_check(dirs.size() == 2 and absf(angle_difference(dirs[0], dirs[1])) >= BoomerangThrow.SPREAD - 0.01,
+			"lone target: blades spread apart")
 
 	# 날 수 상한: 아무리 많이 던져도 MAX_BLADES개까지
 	for i in 20:
@@ -103,7 +124,7 @@ func _run() -> void:
 
 	# 실제 판에서 _process로 던진다
 	var before := thrower.thrown
-	for e in [near, mid, side, far]:
+	for e in [near, far]:
 		e.hp = e.max_hp
 	for i in 90:
 		tile._process(DT)
@@ -119,6 +140,13 @@ func _run() -> void:
 				seen = true
 	_check(seen, "boomerang card shows up when in loadout")
 	tile.queue_free()
+
+
+## queue_free한 적을 바로 그룹에서 뺀다 (이 테스트는 한 프레임 안에서 돈다)
+func await_free() -> void:
+	for n in get_nodes_in_group(Enemy.GROUP):
+		if n.is_queued_for_deletion():
+			n.remove_from_group(Enemy.GROUP)
 
 
 func _spawn_at(pos: Vector2) -> Enemy:
