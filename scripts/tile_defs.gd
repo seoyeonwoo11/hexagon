@@ -63,7 +63,7 @@ const DEFS := {
 	},
 	"boomerang": {
 		"name": "BOOMERANG", "color": Color(0.72, 1.0, 0.2), "attack": "boomerang",
-		"max_hp": 60.0, "damage": 12.0, "range": 250.0, "interval": 1.0, "income": 0,
+		"max_hp": 60.0, "damage": 10.0, "range": 250.0, "interval": 1.0, "income": 0,
 		"return_mult": 1.3,
 		"desc": "Throws a blade that flies out and comes back, cutting every enemy in its path both ways. The return hit deals 30% more.",
 	},
