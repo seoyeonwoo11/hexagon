@@ -9,7 +9,10 @@ extends RefCounted
 ## 기믹 (없으면 안 씀):
 ##   face: true면 빙빙 돌지 않고 가는 방향을 바라본다
 ##   dash_every/dash_time/dash_speed: dash_every초마다 dash_time초 동안 dash_speed배로 돌진.
-##       dash_windup초 동안 멈춰 번쩍인 뒤 돌진, 돌진 중 처음 때리는 근접 공격은 dash_hit배 (COMET)
+##       dash_windup초 동안 멈춰 번쩍인 뒤 돌진, 돌진 중 처음 때리는 근접 공격은 dash_hit배
+##   strike_range/strike_rest: 치고 빠지기 (COMET). 평소엔 걸어오다가 가장 가까운 타일이 strike_range 안이면
+##       그 자리에서 dash_windup초 기를 모아 dash_speed배로 들이받고(dash_hit배) 감지한 자리로 돌아가
+##       strike_rest초 쉬고 다시. dash_time + Enemy.DASH_CHASE_MAX초 안에 못 닿으면 그냥 돌아감
 ##   aura: "heal" 또는 "shield". aura_every초마다 aura_radius 안 적(자기 포함)에게
 ##       최대 체력의 aura_amount (보스는 aura_boss)만큼 회복 / 보호막. 보호막은 먼저 깎이고 쌓이지 않음
 ##   cloak_every/cloak_time: cloak_every초 보이다가 cloak_time초 동안 은신 (맞지도, 노려지지도 않음).
@@ -95,15 +98,17 @@ const DEFS := {
 		"quake_at": [0.75, 0.5, 0.25], "quake": "grunt", "quake_count": 6,
 		"enrage_at": 0.25, "enrage_speed": 1.4, "spin": 0.12, "deco_spin": 0.7,
 	},
-	## 2스테이지: 혜성. 3.5초마다 0.8초 멈춰 번쩍인 뒤 6배로 들이받는다 (첫 타격 4.5배).
-	## 들이받으면 돌진을 시작한 자리로 튕겨 돌아간다. 돌진 준비와 돌진 중에는 감속, 빙결, 스턴, 밀치기 무시.
+	## 2스테이지: 혜성. 다른 보스처럼 걸어오다가 가장 가까운 타일이 170 안에 들어오면 치고 빠진다:
+	## 그 자리에서 0.8초 멈춰 번쩍인 뒤 6배로 들이받고 (4.5배 피해), 감지한 자리로 튕겨 돌아가 1.6초 쉬고 다시.
+	## 돌진 준비와 돌진 중에는 감속, 빙결, 스턴, 밀치기 무시.
 	## 6초마다 DASHER 2마리.
 	"comet": {
 		"name": "COMET", "color": Color(1.0, 0.4, 0.8), "sides": 3, "star": false, "face": true,
 		"radius": 40.0, "hp": 46.0, "speed": 0.38, "reward": 60.0, "contact": 2.2,
 		"armor": 0.2, "from_wave": 999, "weight": 0.0, "melee": true, "hit_interval": 1.0,
 		"is_boss": true, "final": true, "summon": "dasher", "summon_count": 2, "summon_every": 6.0,
-		"dash_every": 3.5, "dash_time": 0.9, "dash_speed": 6.0, "dash_windup": 0.8, "dash_hit": 4.5,
+		"strike_range": 170.0, "strike_rest": 1.6,
+		"dash_time": 0.9, "dash_speed": 6.0, "dash_windup": 0.8, "dash_hit": 4.5,
 		"dash_unstoppable": true,
 		"enrage_at": 0.4, "enrage_speed": 1.3, "deco_spin": 1.2,
 	},
