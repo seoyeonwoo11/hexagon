@@ -208,8 +208,8 @@ const KO := {
 			"날을 던지면 사거리 끝까지 갔다가 돌아오며, 지나는 적을 가는 길과 오는 길에 한 번씩 벱니다. 돌아올 때 30% 더 아픕니다.",
 	"Every 2.5 seconds sends out a shockwave that briefly stuns enemies it passes. Attack speed makes the wave spread faster. Bosses are stunned for less.":
 			"2.5초마다 충격파를 퍼뜨려 지나간 적을 잠깐 스턴시킵니다. 공격 속도가 오르면 파장이 더 빨리 퍼집니다. 보스는 짧게 스턴됩니다.",
-	"Enemy kills pay 20% more money (a second BANK adds half). Also earns $2 every 3 seconds during waves.":
-			"적을 처치하면 돈을 20% 더 받습니다 (BANK가 더 있으면 절반씩 더해짐). 웨이브 중에는 3초마다 $2도 법니다.",
+	"Enemy kills pay 15% more money (a second BANK adds half). Also earns $2 every 4 seconds during waves.":
+			"적을 처치하면 돈을 15% 더 받습니다 (BANK가 더 있으면 절반씩 더해짐). 웨이브 중에는 4초마다 $2도 법니다.",
 	# ---------------------------------------------------------------- 장비 설명
 	"+40% attack range.": "사거리 +40%.",
 	"Hits one extra target each attack (ORBIT: +1 orb, HIVE: +1 drone, BURN: +1 flame, BOOMERANG: +1 blade).":

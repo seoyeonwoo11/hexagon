@@ -53,7 +53,7 @@ const BOOST_PER_WAVE := {"damage": 0.3, "rate": 0.3, "repair": 4.0, "resonance":
 const REINFORCE_TILE_HP := 0.15
 ## BANK: 웨이브 중(적과 싸우는 동안만, 카드 고를 때는 멈춤) BANK_TICK초마다 BANK마다 income만큼 벌고,
 ## 적을 처치하면 보상에 모든 BANK의 kill_bonus 합만큼 더 준다 (소수점은 모아 뒀다가 1이 되면 줌).
-const BANK_TICK := 3.0
+const BANK_TICK := 4.0
 const BANK_EXTRA_RATIO := 0.5
 ## 카드 다시 뽑기(리롤): 카드가 뜰 때마다 1번까지. 값은 판 전체에서 쓴 횟수만큼 REROLL_GROWTH배씩
 ## 오른다 (웨이브가 바뀌어도 내려가지 않음): 30, 60, 120, 240, 480 ...
@@ -551,7 +551,7 @@ func toggle_speed() -> void:
 
 ## 웨이브 번호에 따른 적 수/능력치. 밸런스 조정은 여기서.
 func wave_enemy_count(n: int) -> int:
-	return mini(3 + n * 2, 45)
+	return mini(4 + n * 2, 48)
 
 
 ## 적 체력: LATE_FROM 웨이브까지는 HP_GROWTH배씩, 그 뒤로는 HP_LATE_GROWTH배씩 늘어난다.

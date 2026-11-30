@@ -19,9 +19,9 @@ const UPG_DAMAGE := 1.5
 const UPG_INTERVAL := 0.9
 const UPG_RANGE := 20.0
 const UPG_HP := 20.0
-## BANK: 강화마다 3초 수입 +$1, 처치 보너스 +5%p
+## BANK: 강화마다 4초 수입 +$1, 처치 보너스 +4%p
 const UPG_INCOME := 1
-const UPG_KILL_BONUS := 0.05
+const UPG_KILL_BONUS := 0.04
 ## CORE: 이 레벨에 도달하면 광선 +1 (LASER는 한 적에 꽂는 광선이라 대신 집중이 세짐)
 const EXTRA_BEAM_LEVELS: Array[int] = [3, 5]
 ## LASER: 대상이 없을 때 새 대상을 찾는 간격(초), 강화마다 집중 보너스 +3%p
