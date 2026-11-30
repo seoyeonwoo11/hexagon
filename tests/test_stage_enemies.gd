@@ -210,13 +210,18 @@ func _bosses() -> void:
 	_check(_game.alive_enemies() == before + mono.quake_count * 3, "two thresholds at once -> two quakes")
 	_clear()
 
-	# COMET: 멈춰서 기를 모은 뒤 들이받는다. 첫 타격 dash_hit배
-	var comet := _game.spawn_enemy("comet", core.global_position + Vector2(220, 0))
+	# COMET: 범위 밖에서는 다른 보스처럼 걸어온다
+	var comet := _game.spawn_enemy("comet", core.global_position + Vector2(400.0, 0))
 	comet._summon_cd = 99.0
-	comet._dash_cd = 0.0
+	var far0 := comet.global_position
+	comet._process(0.1)
+	_check(not comet.is_winding_up() and comet.global_position.x < far0.x
+			and absf(far0.x - comet.global_position.x - comet.speed * 0.1) < 0.5, "comet walks in like other bosses")
+	# 가장 가까운 타일이 범위 안에 들어오면 그 자리에서 멈춰 기를 모은다
+	comet.global_position = core.global_position + Vector2(comet.strike_range - 10.0, 0)
 	var p0 := comet.global_position
 	comet._process(0.05)
-	_check(comet.is_winding_up() and comet.global_position == p0, "comet stops to wind up")
+	_check(comet.is_winding_up() and comet.global_position == p0, "comet stops to wind up when a tile is in range")
 	# 돌진 준비 중엔 감속, 빙결, 스턴이 안 먹힌다
 	comet.apply_slow(0.3, 5.0)
 	comet.freeze(5.0)
@@ -234,7 +239,7 @@ func _bosses() -> void:
 			break
 	_check(not comet.is_dashing() and is_equal_approx(core.max_hp - core.hp, 5.0 * comet.dash_hit),
 			"charge hit deals dash_hit (%.1f)" % (core.max_hp - core.hp))
-	# 들이받은 뒤 돌진을 시작한 자리로 튕겨 돌아가고, 그동안은 안 때린다
+	# 들이받은 뒤 감지한 자리로 튕겨 돌아가고, 그동안은 안 때린다
 	_check(comet.is_recoiling(), "comet recoils after the charge hit")
 	var hp_after := core.hp
 	for i in 90:
@@ -242,8 +247,22 @@ func _bosses() -> void:
 		if not comet.is_recoiling():
 			break
 	_check(not comet.is_recoiling() and comet.global_position.distance_to(p0) < 1.0,
-			"comet bounces back to where the charge started")
-	_check(core.hp == hp_after, "no hits while bouncing back")
+			"comet goes back to where it spotted the tile")
+	_check(core.hp == hp_after, "no hits while going back")
+	# 돌아가서 strike_rest초 동안은 그 자리에서 쉬고, 그다음 다시 들이받는다
+	comet._process(comet.strike_rest * 0.5)
+	_check(not comet.is_winding_up() and comet.global_position.distance_to(p0) < 1.0
+			and core.hp == hp_after, "comet rests in place after going back")
+	comet._process(comet.strike_rest * 0.5 + 0.01)
+	comet._process(0.01)
+	_check(comet.is_winding_up(), "then winds up again")
+	# 너무 가까이서 감지하면 조금 물러난 자리로 돌아간다
+	comet._windup_left = 0.0
+	comet._strike_cd = 0.0
+	comet.global_position = core.global_position + Vector2(70, 0)
+	comet._process(0.01)
+	_check(comet.is_winding_up() and comet._dash_origin.distance_to(core.global_position) > comet.strike_range * 0.6,
+			"spotted too close -> backs off further")
 	core.hp = core.max_hp
 	comet._die(false)
 	_clear()

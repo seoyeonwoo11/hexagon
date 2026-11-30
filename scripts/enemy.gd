@@ -90,6 +90,12 @@ var _hitstop := 0.0
 var _dash_origin := Vector2.ZERO
 var _recoil_from := Vector2.ZERO
 var _recoil_left := 0.0
+## 치고 빠지기 (COMET): 평소엔 다른 보스처럼 가장 가까운 타일로 걸어오다가, 그 타일이 strike_range 안에 들어오면
+## 그 자리(감지한 위치)에서 dash_windup초 기를 모은 뒤 dash_speed배로 들이받고(dash_hit배),
+## 감지한 위치로 튕겨 돌아가 strike_rest초 쉰 다음 다시 들이받는다. 타일이 부서져 범위를 벗어나면 다시 걸어온다.
+var strike_range := 0.0
+var strike_rest := 0.0
+var _strike_cd := 0.0
 ## 주변 회복/보호막 ("heal", "shield")
 var aura := ""
 var aura_every := 0.0
@@ -181,6 +187,8 @@ func setup(enemy_kind: String, base_hp: float, base_speed: float, base_reward: f
 	dash_windup = def.get("dash_windup", 0.0)
 	dash_hit = def.get("dash_hit", 1.0)
 	dash_unstoppable = def.get("dash_unstoppable", false)
+	strike_range = def.get("strike_range", 0.0)
+	strike_rest = def.get("strike_rest", 0.0)
 	# 같은 종류가 한꺼번에 돌진하지 않게 첫 주기는 조금씩 다르게
 	_dash_cd = dash_every * randf_range(0.5, 1.0)
 	aura = def.get("aura", "")
@@ -268,6 +276,9 @@ func _process(delta: float) -> void:
 	_lunge = maxf(_lunge - delta * 4.0, 0.0)
 	if face and to_target.length_squared() > 1.0:
 		_heading = to_target.normalized()
+	if strike_range > 0.0:
+		_process_strike(delta, target, to_target)
+		return
 	var move_mult := 1.0
 	if dash_every > 0.0:
 		move_mult = _process_dash(delta)
@@ -326,6 +337,58 @@ func _process_dash(delta: float) -> float:
 		_start_dash()
 		return dash_speed
 	return 1.0
+
+
+## 치고 빠지기 (COMET). 범위 밖이면 걸어오고, 범위 안이면 쉬는 동안 그 자리에 머문다.
+## 쉬는 시간이 끝나면 기를 모으고 들이받은 뒤 감지한 자리로 튕겨 돌아간다 (_impact, _process_recoil).
+func _process_strike(delta: float, target: HexTile, to_target: Vector2) -> void:
+	var dist := to_target.length()
+	var reach := board.hex_size * 0.85 + radius * 0.6
+	_aim_len = dist if _windup_left > 0.0 else 0.0
+	if _windup_left > 0.0:
+		_windup_left -= delta
+		if _windup_left <= 0.0:
+			# 감지한 자리(_dash_origin)는 기를 모으기 시작할 때 정해 둠
+			_dash_left = dash_time + DASH_CHASE_MAX
+			_dash_hit_ready = true
+			_lunge = 1.0
+			Sfx.play("dash")
+		_update_body(delta)
+		return
+	if _dash_left > 0.0:
+		_dash_left -= delta
+		if dist <= reach:
+			_dash_left = 0.0
+			_dash_hit_ready = false
+			_hit_cd = hit_interval
+			_strike_cd = strike_rest * (0.6 if enraged else 1.0)
+			target.take_damage(contact_damage * dash_hit)
+			_impact(global_position + to_target.normalized() * radius)
+		elif _dash_left <= 0.0:
+			# 못 닿았으면 (거의 없음) 그냥 돌아간다
+			_dash_hit_ready = false
+			_strike_cd = strike_rest
+			_recoil_from = global_position
+			_recoil_left = RECOIL_TIME
+		else:
+			global_position += to_target / dist * minf(speed * dash_speed * delta, dist)
+		_update_body(delta)
+		return
+	_strike_cd -= delta
+	if dist <= strike_range:
+		if _strike_cd <= 0.0:
+			_windup_left = dash_windup
+			# 감지한 자리로 돌아온다. 너무 가까이서 감지했으면 (부서진 타일 다음 타일이 가까울 때) 조금 물러난 자리로
+			var back := maxf(dist, strike_range * 0.7)
+			_dash_origin = target.global_position - to_target / maxf(dist, 0.001) * back
+			if dash_unstoppable:
+				_slow_timer = 0.0
+				_slow_factor = 1.0
+			Sfx.play("boss_charge")
+		_update_body(delta)
+		return
+	global_position += to_target / dist * speed * _slow_factor * delta
+	_update_body(delta)
 
 
 ## 돌진 첫 타격: 히트스톱(잠깐 멈춤) + 화면 흔들림 + 충격 고리 세 겹 + 낮은 쿵 소리,
