@@ -282,23 +282,30 @@ func _run() -> void:
 	var dealt := tank.max_hp - tank.hp
 	var crit_avg := 1000.0 * (1.0 - GearDefs.CRIT_CHANCE + GearDefs.CRIT_CHANCE * GearDefs.CRIT_MULT)
 	_check(absf(dealt - crit_avg) < crit_avg * 0.12, "crit average damage (dealt %.0f, expected %.0f)" % [dealt, crit_avg])
-	# 치명타 표시: 같은 적에게 몰아친 치명타는 숫자 하나로 합쳐진다 (합 = 치명타로 준 피해)
+	# 치명타 표시: 같은 적에게 몰아친 치명타는 "CRITICAL" 글자 하나로 합쳐진다
 	var fx := board.crit_fx
 	_check(fx.shown_count() == 1, "crits on one enemy merge into one mark (%d)" % fx.shown_count())
-	var crit_part := dealt - 1000.0
-	var crit_total := crit_part / (GearDefs.CRIT_MULT - 1.0) * GearDefs.CRIT_MULT
-	_check(fx.shown_count() == 1 and absf(fx.shown_amounts()[0] - crit_total) < 0.01,
-			"merged mark shows crit total (%.1f vs %.1f)" % [fx.shown_amounts()[0], crit_total])
 	tank.queue_free()
 	# 서로 다른 적이 아주 많아도 표시는 MAX_SHOWN개까지만 (가장 오래된 것을 덮어씀)
 	for i in 60:
-		fx.spawn(Vector2(i * 10.0, 0.0), 10.0 + i, 1000 + i)
+		fx.spawn(Vector2(i * 10.0, 0.0), 1000 + i)
 	_check(fx.shown_count() == CritFx.MAX_SHOWN, "crit marks capped (%d)" % fx.shown_count())
-	_check(fx.shown_amounts().has(69.0) and not fx.shown_amounts().has(10.0), "newest marks kept")
+	var shown := fx.shown_positions()
+	_check(shown.has(fx.to_local(Vector2(590.0, 0.0))) and not shown.has(fx.to_local(Vector2.ZERO)),
+			"newest marks kept")
 	fx._process(CritFx.DURATION + 0.01)
 	_check(fx.shown_count() == 0 and not fx.is_processing(), "crit marks fade out and fx sleeps")
-	_check(CritFx.format_amount(950.4) == "950!" and CritFx.format_amount(1240.0) == "1.2K!"
-			and CritFx.format_amount(52000.0) == "52K!", "crit number format")
+	# 돈 표시: 가까운 자리에 연달아 들어온 돈은 숫자 하나로 합치고, 많아도 MAX_SHOWN개까지만
+	var mfx := board.money_fx
+	mfx._process(MoneyFx.DURATION + 0.01)
+	mfx.spawn(Vector2(300.0, 300.0), 3)
+	mfx.spawn(Vector2(310.0, 300.0), 4, true)
+	_check(mfx.shown_count() == 1 and mfx.shown_amounts()[0] == 7, "nearby money merges (%s)" % str(mfx.shown_amounts()))
+	for i in 60:
+		mfx.spawn(Vector2(i * 100.0, -2000.0), 1)
+	_check(mfx.shown_count() == MoneyFx.MAX_SHOWN, "money marks capped (%d)" % mfx.shown_count())
+	mfx._process(MoneyFx.DURATION + 0.01)
+	_check(mfx.shown_count() == 0 and not mfx.is_processing(), "money marks fade out and fx sleeps")
 
 	# DETONATOR: 맞힐 때마다 폭발해 근처 다른 적에게 맞힌 피해의 45%, 멀리 있는 적은 무사
 	core.equip("detonator")
@@ -332,10 +339,10 @@ func _run() -> void:
 				saw_gear = true
 	_check(saw_gear, "gear cards appear in draws")
 
-	# BANK: 웨이브 클리어 때 돈
+	# BANK: 시간 수입과 처치 보너스
 	var bank := HexTile.new()
 	bank.setup("bank")
-	_check(bank.income > 0, "bank has income")
+	_check(bank.income > 0 and bank.kill_bonus > 0.0, "bank has income and kill bonus")
 	bank.free()
 
 	# 후반 성장: 강화 카드는 웨이브가 높을수록 세다
@@ -385,14 +392,46 @@ func _run() -> void:
 	_game.hud.hide_choices()
 	_game.state = Game.State.INTERMISSION
 	_game.resonance = 0.0
-	# BANK 이자: 가진 돈의 4%, 최대 수입 × 4
-	var bank_t := HexTile.new()
-	bank_t.setup("bank")
-	_game.add_money(-_game.money + 500)
-	_check(_game.bank_interest(bank_t) == 20, "bank interest 4%% (got %d)" % _game.bank_interest(bank_t))
-	_game.add_money(10000)
-	_check(_game.bank_interest(bank_t) == bank_t.income * Game.BANK_INTEREST_CAP, "interest capped")
-	bank_t.free()
+	# BANK: 웨이브 클리어 때는 돈을 주지 않고 (이자 없음), 처치 보상 +20%와 웨이브 중 시간 수입
+	_game.add_money(-_game.money)
+	var bank_cell := Vector2i(99, 99)
+	for c in board.tiles.keys():
+		for n in HexGrid.neighbors(c):
+			if bank_cell == Vector2i(99, 99) and board.is_inside(n) and not board.tiles.has(n):
+				bank_cell = n
+	var bank_t := board.place_tile(bank_cell, "bank")
+	var others_bonus := _game.bank_kill_bonus() - bank_t.kill_bonus
+	_game.state = Game.State.WAVE
+	_game._on_wave_cleared()
+	_game.hud.hide_choices()
+	_check(_game.money == 0, "bank pays nothing on wave clear (got %d)" % _game.money)
+	_game.state = Game.State.INTERMISSION
+	_game._bank_carry = 0.0
+	var paid := 0
+	for i in 10:
+		paid += _game._bank_bonus(10)
+	_check(paid == roundi(100.0 * (others_bonus + 0.2)), "bank kill bonus +20%% (got %d)" % paid)
+	# 1원짜리 처치 5번이면 보너스 1 (소수점은 모아서 줌)
+	if is_zero_approx(others_bonus):
+		_game._bank_carry = 0.0
+		var small := 0
+		for i in 5:
+			small += _game._bank_bonus(1)
+		_check(small == 1, "small bonuses carry over (got %d)" % small)
+	var money0 := _game.money
+	_game._bank_timer = 0.0
+	_game._tick_banks(Game.BANK_TICK - 0.01)
+	_check(_game.money == money0, "no bank income before tick")
+	_game._tick_banks(0.02)
+	var tick_paid := _game.money - money0
+	_check(tick_paid >= bank_t.income, "bank income every %.0f s (got %d)" % [Game.BANK_TICK, tick_paid])
+	_check(board.money_fx.shown_count() >= 1, "bank income pops a +$ mark")
+	var bonus_lv1 := bank_t.kill_bonus
+	var income_lv1 := bank_t.income
+	bank_t.upgrade()
+	_check(is_equal_approx(bank_t.kill_bonus, bonus_lv1 + HexTile.UPG_KILL_BONUS)
+			and bank_t.income == income_lv1 + HexTile.UPG_INCOME, "bank upgrade raises bonus and income")
+	board._on_tile_destroyed(bank_t)
 	_game.add_money(-_game.money)
 
 	# BOOSTER: 맞닿은 타일만 공격 속도 +25%, 강화하면 +30%, 여러 개면 가장 센 것 + 나머지 절반
