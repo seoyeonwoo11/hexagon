@@ -392,6 +392,40 @@ func _run() -> void:
 	_game.hud.hide_choices()
 	_game.state = Game.State.INTERMISSION
 	_game.resonance = 0.0
+	# 왼쪽 위 강화 합계: 고른 강화 카드의 전체 스탯이 누적으로 보인다 (안 고른 줄은 숨김)
+	for k in _game.boost_totals:
+		_game.boost_totals[k] = 0.0
+	_game.hud.set_boosts(_game.boost_totals)
+	_check(_game.hud.boost_texts().is_empty() and not _game.hud._boost_grid.visible,
+			"no boost rows before any boost card")
+	var bdm := board.damage_mult
+	var brm := board.rate_mult
+	var bv := _game.boost_value("damage")
+	_game._apply_boost("damage")
+	_game._apply_boost("damage")
+	var texts := _game.hud.boost_texts()
+	_check(texts.keys() == ["damage"] and texts["damage"] == "+%d%%" % roundi(bv * 2.0),
+			"boost panel sums damage cards: %s" % texts)
+	_game._apply_boost("rate")
+	_game._apply_boost("repair")
+	_game._apply_boost("repair")
+	texts = _game.hud.boost_texts()
+	_check(texts.get("rate", "") == "+%d%%" % roundi(_game.boost_value("rate")), "boost panel shows rate")
+	_check(texts.get("core_hp", "") == "+%d" % roundi(_game.boost_value("repair") * 2.0),
+			"boost panel shows core hp")
+	_check(texts.get("tile_hp", "") == "+32%", "boost panel compounds tile hp (1.15^2): %s" % texts)
+	_game._apply_boost("resonance")
+	var total_before: float = _game.boost_totals["damage"]
+	_game.state = Game.State.WAVE
+	_game._on_wave_cleared()
+	_game.hud.hide_choices()
+	_game.state = Game.State.INTERMISSION
+	_check(absf(_game.boost_totals["damage"] - total_before - _game.resonance * 100.0) < 0.001,
+			"resonance growth counts toward the damage total")
+	_check(_game.hud.boost_texts().has("resonance"), "boost panel shows resonance per wave")
+	board.damage_mult = bdm
+	board.rate_mult = brm
+	_game.resonance = 0.0
 	# BANK: 웨이브 클리어 때는 돈을 주지 않고 (이자 없음), 처치 보상 +20%와 웨이브 중 시간 수입
 	_game.add_money(-_game.money)
 	var bank_cell := Vector2i(99, 99)

@@ -48,6 +48,10 @@ var _wave_label: Label
 ## 왼쪽 위: 코어 체력 육각형, 웨이브 진행 줄
 var _core_gauge: CoreGauge
 var _wave_track: WaveTrack
+## 왼쪽 위 돈 아래: 강화 카드로 얻은 전체 스탯 합계. 줄마다 [카드 그림] [이름] [값].
+## 한 번도 안 고른 스탯 줄은 숨긴다 (아무것도 없으면 칸 전체를 숨김).
+var _boost_grid: GridContainer
+var _boost_rows := {}
 var _banner_label: Label
 var _overlay: ColorRect
 var _overlay_title: Label
@@ -256,6 +260,79 @@ func _build_status(root: MarginContainer) -> void:
 	money_row.add_child(_money_icon)
 	money_row.add_child(_money_label)
 	info.add_child(money_row)
+	_build_boosts(info)
+
+
+## 강화 합계 줄: [stat 키, 카드 id(그림과 색), 이름]
+const BOOST_ROWS := [
+	["damage", "damage", "DAMAGE"],
+	["rate", "rate", "ATTACK SPEED"],
+	["resonance", "resonance", "DAMAGE PER WAVE"],
+	["core_hp", "repair", "CORE HP"],
+	["tile_hp", "repair", "TILE HP"],
+]
+const BOOST_ICON := 24.0
+
+
+func _build_boosts(info: VBoxContainer) -> void:
+	_boost_grid = GridContainer.new()
+	_boost_grid.columns = 3
+	_boost_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boost_grid.add_theme_constant_override("h_separation", 10)
+	_boost_grid.add_theme_constant_override("v_separation", 3)
+	_boost_grid.visible = false
+	var colors := {}
+	for b in Game.BOOSTS:
+		colors[b["id"]] = b["color"]
+	for row in BOOST_ROWS:
+		var c: Color = colors.get(row[1], Color.WHITE)
+		var icon := CardEmblem.new("boost:" + row[1], c, BOOST_ICON)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var name_label := _make_label(Color(c, 0.7), 17, 600)
+		name_label.text = Loc.t(row[2])
+		var value_label := _make_label(c, 18, 800, 0.2)
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		for n in [icon, name_label, value_label]:
+			n.visible = false
+			_boost_grid.add_child(n)
+		_boost_rows[row[0]] = [icon, name_label, value_label]
+	var wrap := MarginContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_theme_constant_override("margin_top", 8)
+	wrap.add_child(_boost_grid)
+	info.add_child(wrap)
+
+
+## Game.boost_totals를 받아 왼쪽 위 강화 합계를 고친다 (강화 카드를 고를 때, RESONANCE가 쌓일 때).
+func set_boosts(totals: Dictionary) -> void:
+	var any := false
+	for key in _boost_rows:
+		var v: float = totals.get(key, 0.0)
+		var shown := v > 0.0
+		var nodes: Array = _boost_rows[key]
+		for n in nodes:
+			n.visible = shown
+		if shown:
+			any = true
+			(nodes[2] as Label).text = boost_text(key, v)
+	_boost_grid.visible = any
+
+
+static func boost_text(key: String, v: float) -> String:
+	match key:
+		"core_hp":
+			return "+%d" % roundi(v)
+	return "+%d%%" % roundi(v)
+
+
+## 테스트용: 보이는 강화 합계 줄의 값 글자 {키: 글자}
+func boost_texts() -> Dictionary:
+	var result := {}
+	for key in _boost_rows:
+		var value_label: Label = _boost_rows[key][2]
+		if value_label.visible:
+			result[key] = value_label.text
+	return result
 
 
 static func _spacer(h: float) -> Control:
