@@ -6,9 +6,9 @@ extends Node2D
 
 const TRAIL_STEPS := 10
 const TRAIL_ARC := 0.5
-const TRAIL_ALPHA := 0.14
+const TRAIL_ALPHA := 0.22
 ## 구체 색을 타일 색보다 이만큼 어둡게 (눈부심 줄이기)
-const ORB_DARKEN := 0.2
+const ORB_DARKEN := 0.08
 
 var tile: HexTile
 var _drawn := []
@@ -37,7 +37,7 @@ func _draw_parts() -> void:
 	if tile == null:
 		return
 	# 눈부심 줄이기: 구체가 여러 개 겹쳐 돌면 화면이 분홍으로 덮여 눈이 아팠다.
-	# 구체 색을 조금 어둡게 하고, 채움·빛 번짐·꼬리를 옅게, 흰 점은 뺐다. 판정 크기(ORB_RADIUS)는 그대로.
+	# 구체 색을 살짝 어둡게 하고, 채움·빛 번짐·꼬리를 줄이고, 흰 점은 뺐다. 판정 크기(ORB_RADIUS)는 그대로.
 	var c := tile.color.darkened(ORB_DARKEN)
 	var r := tile.effective_range()
 	# 희미한 궤도선
@@ -52,10 +52,10 @@ func _draw_parts() -> void:
 			var t0 := a - TRAIL_ARC * k
 			var t1 := a - TRAIL_ARC * (k + 1.0 / TRAIL_STEPS)
 			var seg := PackedVector2Array([Vector2.from_angle(t0) * r, Vector2.from_angle(t1) * r])
-			NeonDraw.line(self, seg, Color(c, TRAIL_ALPHA * (1.0 - k)), orb_r * 0.6 * (1.0 - k * 0.7))
+			NeonDraw.line(self, seg, Color(c, TRAIL_ALPHA * (1.0 - k)), orb_r * 0.8 * (1.0 - k * 0.7))
 		var p := Vector2(cos(a), sin(a)) * r
-		# 큰 구체: 옅은 빛 번짐 1겹 + 거의 투명한 몸통 + 차분한 테두리 고리 + 가운데 육각형 핵
-		NeonDraw.circle(self, p, orb_r * 1.25, Color(c, 0.05))
-		NeonDraw.circle(self, p, orb_r, Color(c, 0.13))
-		NeonDraw.arc(self, p, orb_r, 0.0, TAU, 40, Color(c, 0.75), 2.0)
-		NeonDraw.hexagon(self, p, orb_r * 0.5, c, 0.6, 1.5, 0.3)
+		# 큰 구체: 옅은 빛 번짐 1겹 + 비치는 몸통 + 테두리 고리 + 가운데 육각형 핵 (흰 점 없음)
+		NeonDraw.circle(self, p, orb_r * 1.3, Color(c, 0.08))
+		NeonDraw.circle(self, p, orb_r, Color(c, 0.24))
+		NeonDraw.arc(self, p, orb_r, 0.0, TAU, 40, Color(c.lightened(0.15), 0.9), 2.5)
+		NeonDraw.hexagon(self, p, orb_r * 0.55, c.lightened(0.1), 0.85, 2.0, 0.45)
