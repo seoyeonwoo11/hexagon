@@ -8,27 +8,27 @@ const DEFS := {
 	"scope": {
 		"name": "SCOPE", "color": Color(0.6, 1.0, 0.95),
 		"desc": "+40% attack range.",
-		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "burn", "shock"],
+		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "burn", "shock", "boomerang"],
 	},
 	"splitter": {
 		"name": "SPLITTER", "color": Color(1.0, 0.6, 0.2),
-		"desc": "Hits one extra target each attack (ORBIT: +1 orb, HIVE: +1 drone, BURN: +1 flame).",
-		"attacks": ["laser", "spark", "orbit", "drone", "archer", "burn"],
+		"desc": "Hits one extra target each attack (ORBIT: +1 orb, HIVE: +1 drone, BURN: +1 flame, BOOMERANG: +1 blade).",
+		"attacks": ["laser", "spark", "orbit", "drone", "archer", "burn", "boomerang"],
 	},
 	"igniter": {
 		"name": "IGNITER", "color": Color(1.0, 0.4, 0.15),
 		"desc": "Hits set enemies on fire for 3 seconds.",
-		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "shock"],
+		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "shock", "boomerang"],
 	},
 	"crit": {
 		"name": "CRIT LENS", "color": Color(1.0, 0.3, 0.6),
 		"desc": "25% chance to deal 3.5x damage.",
-		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "burn", "shock"],
+		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "burn", "shock", "boomerang"],
 	},
 	"detonator": {
 		"name": "DETONATOR", "color": Color(1.0, 0.75, 0.3),
 		"desc": "Every hit explodes, dealing 45% of it to enemies nearby.",
-		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "burn", "shock"],
+		"attacks": ["laser", "spark", "frost", "orbit", "drone", "archer", "burn", "shock", "boomerang"],
 	},
 }
 

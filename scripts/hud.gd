@@ -571,6 +571,10 @@ func show_tile_panel(tile: HexTile, money: int) -> void:
 			lines.append(Loc.t("FLAMES %d") % tile.target_count())
 		lines.append(Loc.t("BURN %.1f / S FOR %.1f S") % [tile.damage() * FlameJet.BURN_DPS_RATIO, tile.burn_time])
 		lines.append(Loc.t("FIRE SPREADS ON TOUCH (%d%%)") % roundi(FlameJet.SPREAD_RATIO * 100.0))
+	if tile.attack == "boomerang":
+		if tile.target_count() > 1:
+			lines.append(Loc.t("BLADES %d") % tile.target_count())
+		lines.append(Loc.t("RETURN HIT x%.2f") % tile.return_mult)
 	if tile.attack == "shock":
 		lines.append(Loc.t("STUN %.1f S (BOSS %.1f S)") % [tile.stun_time, tile.stun_time * Enemy.BOSS_STUN_MULT])
 	lines.append(Loc.t("HP %d / %d") % [ceili(tile.hp), ceili(tile.max_hp)])

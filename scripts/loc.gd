@@ -138,6 +138,8 @@ const KO := {
 	"PACK %d ARCHERS (+%d%% DMG)": "무리 ARCHER %d개 (피해 +%d%%)",
 	"SLOW %d%%": "감속 %d%%",
 	"FLAMES %d": "불길 %d갈래",
+	"BLADES %d": "날 %d개",
+	"RETURN HIT x%.2f": "돌아오는 길 피해 x%.2f",
 	"BURN %.1f / S FOR %.1f S": "화상 초당 %.1f, %.1f초 동안",
 	"FIRE SPREADS ON TOUCH (%d%%)": "닿으면 불이 번짐 (%d%%)",
 	"WAVE EVERY %.1f S    WAVE SPEED %d%%": "파장 %.1f초마다    파장 속도 %d%%",
@@ -150,6 +152,7 @@ const KO := {
 	"RANGE +%d    SPEED +%d%%": "사거리 +%d    공격 속도 +%d%%",
 	"RANGE +%d    WAVE SPEED +%d%%": "사거리 +%d    파장 속도 +%d%%",
 	"STUN %.1f S > %.1f S": "스턴 %.1f초 > %.1f초",
+	"RETURN HIT x%.2f > x%.2f": "돌아오는 길 피해 x%.2f > x%.2f",
 	"KILL BONUS +%d%% > +%d%%": "처치 보상 +%d%% > +%d%%",
 	"$%d > $%d EVERY %d S": "$%d > $%d (%d초마다)",
 	"+1 BOUNCE": "튕김 +1",
@@ -201,14 +204,16 @@ const KO := {
 			"맞닿은 타일의 공격 속도 +25%. 한 타일에 BOOSTER가 더 붙으면 절반만 더해집니다.",
 	"Flamethrower. Sprays a cone of fire at the nearest enemy and sets it ablaze. Burns hardest up close. Fire spreads between enemies that touch.":
 			"화염방사기. 가장 가까운 적에게 부채꼴 불길을 뿜어 불태웁니다. 가까울수록 더 아픕니다. 불은 맞닿은 적에게 번집니다.",
+	"Throws a blade that flies out and comes back, cutting every enemy in its path both ways. The return hit deals 30% more.":
+			"날을 던지면 사거리 끝까지 갔다가 돌아오며, 지나는 적을 가는 길과 오는 길에 한 번씩 벱니다. 돌아올 때 30% 더 아픕니다.",
 	"Every 2.5 seconds sends out a shockwave that briefly stuns enemies it passes. Attack speed makes the wave spread faster. Bosses are stunned for less.":
 			"2.5초마다 충격파를 퍼뜨려 지나간 적을 잠깐 스턴시킵니다. 공격 속도가 오르면 파장이 더 빨리 퍼집니다. 보스는 짧게 스턴됩니다.",
 	"Enemy kills pay 20% more money (a second BANK adds half). Also earns $2 every 3 seconds during waves.":
 			"적을 처치하면 돈을 20% 더 받습니다 (BANK가 더 있으면 절반씩 더해짐). 웨이브 중에는 3초마다 $2도 법니다.",
 	# ---------------------------------------------------------------- 장비 설명
 	"+40% attack range.": "사거리 +40%.",
-	"Hits one extra target each attack (ORBIT: +1 orb, HIVE: +1 drone, BURN: +1 flame).":
-			"공격마다 대상 1명 추가 (ORBIT은 구체 +1, HIVE는 드론 +1, BURN은 불길 +1).",
+	"Hits one extra target each attack (ORBIT: +1 orb, HIVE: +1 drone, BURN: +1 flame, BOOMERANG: +1 blade).":
+			"공격마다 대상 1명 추가 (ORBIT은 구체 +1, HIVE는 드론 +1, BURN은 불길 +1, BOOMERANG은 날 +1).",
 	"Hits set enemies on fire for 3 seconds.": "맞은 적에게 3초 동안 불을 붙입니다.",
 	"25% chance to deal 3.5x damage.": "25% 확률로 3.5배 피해.",
 	"Every hit explodes, dealing 45% of it to enemies nearby.":

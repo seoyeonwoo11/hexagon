@@ -38,6 +38,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_final.gd
 godot --headless --path . -s res://tests/test_loc.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_burn.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_shock.gd
+godot --headless --fixed-fps 60 --path . -s res://tests/test_boomerang.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_graphics.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_sound.gd
 godot --headless --fixed-fps 60 --path . -s res://tests/test_stages.gd
@@ -67,7 +68,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 - 칸이 꽉 찬 타일에 새 장비를 달면 가장 먼저 단 장비가 빠짐. 같은 장비는 한 타일에 1개만
 
 - SCOPE: 사거리 +40%
-- SPLITTER: 공격마다 대상 1명 추가, ORBIT은 구체 +1, DRONE HIVE는 드론 +1, BURN은 불길 +1 (FROST, SHOCK에는 못 닮)
+- SPLITTER: 공격마다 대상 1명 추가, ORBIT은 구체 +1, DRONE HIVE는 드론 +1, BURN은 불길 +1, BOOMERANG은 날 +1 (FROST, SHOCK에는 못 닮)
 - IGNITER: 맞은 적에게 3초 화상 (BURN에는 못 닮)
 - CRIT LENS: 25% 확률로 3.5배 피해. 치명타가 뜨면 맞은 자리 위에 작은 분홍 "CRITICAL" 글자가 떠오름 (한 화면에 16개까지, 같은 적에게 연달아 뜨면 하나로)
 - DETONATOR: 맞힐 때마다 그 자리에서 폭발해 반경 90 안 다른 적에게 맞힌 피해의 45%
@@ -140,6 +141,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 - ARCHER: 긴 사거리(360) 화살. 면이 맞닿은 ARCHER 1개당 공격력 +25% (가운데 끼면 최대 +150%), 기본 피해 10. 연결된 변에 밝은 막대
 - BURN: 화염방사기. 가장 가까운 적 쪽으로 작은 육각형 불씨가 쏟아지는 부채꼴 불길(약 57°, 사거리 290)을 뿜어 불길 안 모든 적에게 0.2초마다 피해 5, 그리고 화상 (초당 피해 = 맞은 피해 × 1.5, 2.5초). 가까울수록 불씨를 많이 맞아 아픔: 노즐 앞 2.2배 ~ 사거리 끝 0.6배. 불길은 적을 따라 돌아감. 불붙은 적이 다른 적과 맞닿으면 불이 옮겨붙음 (60% 세기, 최대 2번 건너감). 강화마다 화상 +0.5초
 - SHOCK: 2.5초마다 타일 가운데에서 충격파 링이 사거리(230) 끝까지 퍼지며 지나간 적을 0.5초 스턴 (보스는 35%만), 약한 범위 피해 8. 주기는 공격 속도와 상관없이 고정이고, 공격 속도(BOOSTER, 전체 강화, 레벨)는 링이 퍼지는 속도만 올림. 스턴이 풀린 뒤 1초 동안은 다시 스턴되지 않음 (여러 개로 계속 묶어 두기 방지). 강화마다 스턴 +0.05초 (최대 1초). 링은 천천히 퍼짐 (초당 220, 사거리 끝까지 약 1초)
+- BOOMERANG: 1초마다 가장 가까운 적 쪽으로 날(피해 12)을 던짐. 날은 사거리(250) 끝까지 날아갔다가 타일로 돌아오며, 가는 길에 한 번, 오는 길에 한 번 경로의 적을 모두 꿰뚫어 벰 (돌아오는 길은 1.3배). 나갈 때 빠르게 출발해 끝에서 멈칫했다가 다시 빨라지며 돌아옴. 공격 속도는 던지는 간격과 나는 속도 둘 다 올림. 돌아오는 날은 더 하얗게 빛남
 - BOOSTER: 공격하지 않는 대신 면이 맞닿은 타일들의 공격 속도 +25% (강화마다 +5%p. 한 타일에 여러 개가 붙으면 가장 센 것은 전부, 나머지는 절반만 더해짐). 장비 불가
 - BANK: 적 처치 보상 +20% (강화마다 +5%p, BANK가 여러 개면 가장 센 것 전부 + 나머지는 절반씩), 그리고 웨이브 중(적과 싸우는 동안) 3초마다 $2 (강화마다 +$1). 벌 때마다 BANK 위에 +$가 떠오름. 웨이브 클리어 보너스와 이자는 없음
 
@@ -147,7 +149,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 
 - 효과음 39종과 배경음 3곡 (시작 화면, 전투, 보스 웨이브). 전부 `tools/gen_sounds.py`가 코드로 합성한 것이라 외부 음원이나 저작권 걱정이 없음
 - 배경음: 시작 화면은 잔잔한 패드, 판이 시작되면 전투 곡, 보스 웨이브(10, 20, 30)에는 빠르고 어두운 보스 곡으로 천천히 바뀜. 일시정지 중에는 작게, 게임 오버와 클리어 때는 멈추고 짧은 곡
-- 효과음: 타일 공격마다 (LASER, CORE, SPARK, ARCHER, FROST, ORBIT, DRONE, BURN, SHOCK, 폭발, 치명타), 적 처치, 보스 처치, 타일 피격과 파괴, 보스/스테이지 보스 등장, 적 기믹 (돌진, 은신, 회복, 보호막, COMET 돌진 준비, MONOLITH 땅울림), 웨이브 시작과 클리어, 카드 선택, 배치, 장착, 강화, 코어 스킬 4종, 상점 구매, 버튼 딸깍, 돈이 모자랄 때
+- 효과음: 타일 공격마다 (LASER, CORE, SPARK, ARCHER, FROST, ORBIT, DRONE, BURN, SHOCK, BOOMERANG, 폭발, 치명타), 적 처치, 보스 처치, 타일 피격과 파괴, 보스/스테이지 보스 등장, 적 기믹 (돌진, 은신, 회복, 보호막, COMET 돌진 준비, MONOLITH 땅울림), 웨이브 시작과 클리어, 카드 선택, 배치, 장착, 강화, 코어 스킬 4종, 상점 구매, 버튼 딸깍, 돈이 모자랄 때
 - 설정: 일시정지 창의 소리 버튼 (시작 화면에서는 설정 버튼 안). MUSIC, EFFECTS 볼륨 막대와 MUTE. 창이 열려 있는 동안은 게임이 멈춤. N 키는 바로 음소거. 음소거면 버튼이 MUTED로 바뀜
 - 저장: `user://settings.cfg` (SHARD 저장 파일과 따로)
 - 렉 방지: 효과음 재생기 14개를 미리 만들어 돌려 씀. 소리마다 동시에 울리는 수와 최소 간격(실제 시간 기준이라 2배속이어도 안 쌓임)이 있고, 전투 소리는 다 합쳐 7개까지. 자리가 없으면 중요한 소리(보스, 파괴, 스킬)가 전투 소리를 끊고 울림
@@ -179,14 +181,14 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
   - WARP CORE (30, 2스테이지를 깨야 살 수 있음): WARP, 모든 적을 코어 반대쪽으로 380 날려 보냄 (보스 150), 쿨다운 90초
 - 영구 강화 (처음엔 각 5레벨, 스테이지를 처음 깰 때마다 +3레벨): CORE PLATING 코어 체력 +25, POWER GRID 공격력 +8%, FAST CYCLE 공격 속도 +5%, HARD SHELL 타일 체력 +10%, SEED FUND 시작 돈 +$10
 - 스테이지 보상 강화 (5레벨 고정): BOUNTY 처치 보상 +8% (1스테이지 클리어), SKILL TUNING 코어 스킬 쿨다운 -7% (4스테이지 클리어)
-- 타일 구매: 처음엔 LASER, SPARK, FROST, BOOSTER, BANK 5개를 쓸 수 있고 ARCHER(15), ORBIT(20), BURN(20), SHOCK(15), DRONE HIVE(25)는 SHARD로 사야 함 (예전에 PRISM을 샀다면 PRISM이 빠지면서 SHARD 20개를 돌려받음)
+- 타일 구매: 처음엔 LASER, SPARK, FROST, BOOSTER, BANK 5개를 쓸 수 있고 ARCHER(15), ORBIT(20), BURN(20), SHOCK(15), BOOMERANG(20), DRONE HIVE(25)는 SHARD로 사야 함 (예전에 PRISM을 샀다면 PRISM이 빠지면서 SHARD 20개를 돌려받음)
 - 출정 타일: 시작 화면 벌집에서 풀린 타일을 눌러 스테이지와 상관없이 항상 정확히 5종을 고름 (예전 3스테이지 보상 "출정 칸 +1"은 없앰, 6종 이상 골라 둔 예전 저장은 불러올 때 5종으로 줄임). 5종이 안 되면 게임 시작 버튼이 꺼지고 버튼 위에 이유가 나옴. 가득 차면 먼저 하나를 빼야 다른 타일을 넣을 수 있음. 판에서는 고른 타일만 카드로 나옴. 새로 산 타일은 자리가 있으면 바로 들어감. 예전 저장에서 4종만 골라 두었다면 불러올 때 SPARK부터 채워 5종이 됨
 - 저장 위치: `user://meta.cfg` (Windows는 `%APPDATA%\Godot\app_userdata\Hexagon\`). 지우면 처음부터
 
 ## 강화 (타일 정보 창의 UPGRADE)
 
 - 1번마다 공격력 ×1.5, 공격 속도 +11%, 사거리 +20, 체력 +20. 비용은 $25에서 레벨마다 1.8배
-- 타일별 추가 효과: CORE는 3, 5레벨에 광선 +1, LASER는 집중 +3%p, DRONE HIVE는 2, 4, 6레벨에 드론 +1, ARCHER는 연결 보너스 +5%p, BOOSTER는 속도 +5%p, SPARK는 튕김 +1, FROST는 감속 강화, ORBIT은 구체 +1, BURN은 화상 +0.5초, SHOCK은 스턴 +0.05초와 링 속도 +11% (주기는 그대로), BANK는 처치 보상 +5%p와 3초 수입 +$1
+- 타일별 추가 효과: CORE는 3, 5레벨에 광선 +1, LASER는 집중 +3%p, DRONE HIVE는 2, 4, 6레벨에 드론 +1, ARCHER는 연결 보너스 +5%p, BOOSTER는 속도 +5%p, SPARK는 튕김 +1, FROST는 감속 강화, ORBIT은 구체 +1, BURN은 화상 +0.5초, SHOCK은 스턴 +0.05초와 링 속도 +11% (주기는 그대로), BOOMERANG은 돌아오는 길 배율 +0.05, BANK는 처치 보상 +5%p와 3초 수입 +$1
 - 정보 창의 NEXT LEVEL에 다음 강화로 바뀌는 수치가 나옴. 레벨이 오르면 타일이 더 밝고 두꺼워짐
 
 ## 후반 밸런스
@@ -210,6 +212,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 - ORBIT 구체, FROST 눈금, 적 몸체는 자식 노드를 돌려서 표현
 - BURN 불길: 작은 네온 정육각형 입자들이 쏟아져 나감. 입자는 노드가 아니라 배열 하나(타일마다 최대 80개)이고 전부 합쳐 그리기 3번 + 밑에 옅은 빛 부채꼴 1번. 피해 판정은 입자와 상관없이 부채꼴. 옮겨붙기 검사는 0.25초에 1번
 - SHOCK 충격파: 링이 퍼지는 동안(약 1초)만 다시 그리고 적을 훑음. 그리기 1번
+- BOOMERANG 날: 노드를 따로 만들지 않고 타일마다 날 배열 하나(최대 8개, 다 쓴 자리 다시 씀). 날이 떠 있을 때만 적을 훑고 다시 그림. 그리기 1번
 - 화상 피해는 매 프레임이 아니라 0.25초마다 몰아서 들어감 (체력 막대 다시 그리기 줄임)
 - 배경 격자는 선분 묶음 하나로 그림. 네온 번짐 층은 2겹
 - 37타일, 35웨이브 부하 측정에서 프레임당 그리기 호출 약 9,900 → 2,600
@@ -229,6 +232,7 @@ godot --headless --fixed-fps 60 --path . -s res://tests/test_quit.gd
 - `scripts/frost_field.gd`: FROST 감속 범위와 냉기 파동
 - `scripts/flame_jet.gd`: BURN 타일의 화염방사기 (불길 조준, 피해와 화상, 옮겨붙기, 불길 그림)
 - `scripts/shock_wave.gd`: SHOCK 타일의 충격파 (퍼지는 링, 스턴, 링 그림)
+- `scripts/boomerang.gd`: BOOMERANG 타일의 날 (던지기, 왕복 움직임, 가는 길/오는 길 판정, 부메랑 그림)
 - `scripts/drone.gd`, `scripts/arrow.gd`: DRONE HIVE의 드론, ARCHER의 화살
 - `scripts/damage_stats.gd`, `scripts/stats_panel.gd`: 타일별 웨이브 피해 기록과 일시정지 화면 표
 - `scripts/results_screen.gd`: 판이 끝났을 때 결과창

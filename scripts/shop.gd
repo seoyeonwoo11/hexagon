@@ -332,9 +332,10 @@ class Honeycomb extends Control:
 	const R := 112.0
 	## 76 기준으로 맞춘 글자와 간격을 R에 맞춰 키운다
 	const K := R / 76.0
-	## 둘레 6칸 다음에 놓을 칸 (오른쪽 위, 왼쪽 아래, 위, 오른쪽 아래). 타일 종류가 늘면 여기에 추가.
+	## 둘레 6칸 다음에 놓을 칸 (오른쪽 위, 왼쪽 아래, 위, 오른쪽 아래, 왼쪽 위). 타일 종류가 늘면 여기에 추가.
 	## 바로 아래 칸은 LOADOUT 글자 자리라 비워 둔다.
-	const EXTRA_CELLS: Array[Vector2i] = [Vector2i(2, -1), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(1, 1)]
+	const EXTRA_CELLS: Array[Vector2i] = [Vector2i(2, -1), Vector2i(-2, 1), Vector2i(1, -2), Vector2i(1, 1),
+			Vector2i(-1, -1)]
 
 	var hovered := "none"
 	var _time := 0.0
