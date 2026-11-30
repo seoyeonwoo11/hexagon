@@ -187,6 +187,7 @@ func start_run() -> void:
 	core.hp = core.max_hp
 	add_money(Meta.start_money(), false)
 	_apply_core_type(Meta.core_type)
+	hud.set_boosts(stat_totals())
 	move_charges = MOVES_PER_WAVE
 	_update_actions()
 	hud.set_quit_visible(true)
@@ -456,6 +457,21 @@ func _update_reroll() -> void:
 	hud.set_reroll(reroll_cost(), rerolls_left > 0, money >= reroll_cost())
 
 
+## 왼쪽 위에 보이는 전체 스탯 합계: 상점 영구 강화(Meta) + 이번 판 강화 카드(boost_totals).
+## 공격력/공속은 둘 다 배율에 더하기로 붙으므로 그냥 합, 타일 체력은 곱한 결과, 코어 체력은 더한 값.
+## 시작 돈(SEED FUND)은 판 시작 때 한 번이라 넣지 않는다.
+func stat_totals() -> Dictionary:
+	return {
+		"damage": Meta.DAMAGE_PER_LV * Meta.level("damage") * 100.0 + boost_totals["damage"],
+		"rate": Meta.RATE_PER_LV * Meta.level("rate") * 100.0 + boost_totals["rate"],
+		"resonance": boost_totals["resonance"],
+		"core_hp": Meta.core_hp_bonus() + boost_totals["core_hp"],
+		"tile_hp": (Meta.tile_hp_mult() * (1.0 + boost_totals["tile_hp"] / 100.0) - 1.0) * 100.0,
+		"bounty": Meta.BOUNTY_PER_LV * Meta.level("bounty") * 100.0,
+		"cooldown": Meta.TUNING_PER_LV * Meta.level("tuning") * 100.0,
+	}
+
+
 ## 강화 카드 수치 (퍼센트 또는 체력). 웨이브가 오를수록 커진다.
 func boost_value(id: String) -> float:
 	return BOOST_BASE[id] + BOOST_PER_WAVE[id] * maxi(wave - 1, 0)
@@ -483,7 +499,7 @@ func _apply_boost(id: String) -> void:
 		"resonance":
 			resonance += v / 100.0
 			boost_totals["resonance"] += v
-	hud.set_boosts(boost_totals)
+	hud.set_boosts(stat_totals())
 
 
 func _on_placement_finished(_tile: HexTile) -> void:
@@ -631,7 +647,7 @@ func _on_wave_cleared() -> void:
 	if resonance > 0.0:
 		board.damage_mult += resonance
 		boost_totals["damage"] += resonance * 100.0
-		hud.set_boosts(boost_totals)
+		hud.set_boosts(stat_totals())
 	hud.hide_banner()
 	if board.moving:
 		board.cancel_move()

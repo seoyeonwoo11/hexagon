@@ -48,8 +48,8 @@ var _wave_label: Label
 ## 왼쪽 위: 코어 체력 육각형, 웨이브 진행 줄
 var _core_gauge: CoreGauge
 var _wave_track: WaveTrack
-## 왼쪽 위 돈 아래: 강화 카드로 얻은 전체 스탯 합계. 줄마다 [카드 그림] [이름] [값].
-## 한 번도 안 고른 스탯 줄은 숨긴다 (아무것도 없으면 칸 전체를 숨김).
+## 왼쪽 위 돈 아래: 전체 스탯 합계 (상점 영구 강화 + 이번 판 강화 카드). 줄마다 [그림] [이름] [값].
+## 0인 스탯 줄은 숨긴다 (아무것도 없으면 칸 전체를 숨김).
 var _boost_grid: GridContainer
 var _boost_rows := {}
 var _banner_label: Label
@@ -263,13 +263,15 @@ func _build_status(root: MarginContainer) -> void:
 	_build_boosts(info)
 
 
-## 강화 합계 줄: [stat 키, 카드 id(그림과 색), 이름]
+## 스탯 합계 줄: [stat 키, 그림(CardEmblem boost:<id>), 이름]. 색은 강화 카드, 없으면 상점 강화 색.
 const BOOST_ROWS := [
 	["damage", "damage", "DAMAGE"],
 	["rate", "rate", "ATTACK SPEED"],
 	["resonance", "resonance", "DAMAGE PER WAVE"],
 	["core_hp", "repair", "CORE HP"],
 	["tile_hp", "repair", "TILE HP"],
+	["bounty", "bounty", "KILL REWARD"],
+	["cooldown", "tuning", "SKILL COOLDOWN"],
 ]
 const BOOST_ICON := 24.0
 
@@ -282,6 +284,8 @@ func _build_boosts(info: VBoxContainer) -> void:
 	_boost_grid.add_theme_constant_override("v_separation", 3)
 	_boost_grid.visible = false
 	var colors := {}
+	for u in Meta.UPGRADES:
+		colors[u["id"]] = u["color"]
 	for b in Game.BOOSTS:
 		colors[b["id"]] = b["color"]
 	for row in BOOST_ROWS:
@@ -303,12 +307,12 @@ func _build_boosts(info: VBoxContainer) -> void:
 	info.add_child(wrap)
 
 
-## Game.boost_totals를 받아 왼쪽 위 강화 합계를 고친다 (강화 카드를 고를 때, RESONANCE가 쌓일 때).
+## Game.stat_totals()를 받아 왼쪽 위 스탯 합계를 고친다 (판 시작, 강화 카드를 고를 때, RESONANCE가 쌓일 때).
 func set_boosts(totals: Dictionary) -> void:
 	var any := false
 	for key in _boost_rows:
 		var v: float = totals.get(key, 0.0)
-		var shown := v > 0.0
+		var shown := v > 0.05
 		var nodes: Array = _boost_rows[key]
 		for n in nodes:
 			n.visible = shown
@@ -322,6 +326,8 @@ static func boost_text(key: String, v: float) -> String:
 	match key:
 		"core_hp":
 			return "+%d" % roundi(v)
+		"cooldown":
+			return "-%d%%" % roundi(v)
 	return "+%d%%" % roundi(v)
 
 

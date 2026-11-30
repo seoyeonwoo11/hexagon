@@ -395,7 +395,7 @@ func _run() -> void:
 	# 왼쪽 위 강화 합계: 고른 강화 카드의 전체 스탯이 누적으로 보인다 (안 고른 줄은 숨김)
 	for k in _game.boost_totals:
 		_game.boost_totals[k] = 0.0
-	_game.hud.set_boosts(_game.boost_totals)
+	_game.hud.set_boosts(_game.stat_totals())
 	_check(_game.hud.boost_texts().is_empty() and not _game.hud._boost_grid.visible,
 			"no boost rows before any boost card")
 	var bdm := board.damage_mult
@@ -423,6 +423,17 @@ func _run() -> void:
 	_check(absf(_game.boost_totals["damage"] - total_before - _game.resonance * 100.0) < 0.001,
 			"resonance growth counts toward the damage total")
 	_check(_game.hud.boost_texts().has("resonance"), "boost panel shows resonance per wave")
+	# 상점 영구 강화도 같은 줄에 더해진다 (처치 보상, 스킬 쿨다운은 상점 전용 줄)
+	var saved_levels := Meta.levels.duplicate()
+	Meta.levels = {"damage": 2, "tile_hp": 1, "bounty": 1, "tuning": 3}
+	var st := _game.stat_totals()
+	_check(absf(st["damage"] - 16.0 - _game.boost_totals["damage"]) < 0.001, "stat totals add shop damage")
+	_check(absf(st["tile_hp"] - (1.1 * 1.15 * 1.15 - 1.0) * 100.0) < 0.001, "stat totals multiply shop tile hp")
+	_game.hud.set_boosts(st)
+	texts = _game.hud.boost_texts()
+	_check(texts.get("bounty", "") == "+8%" and texts.get("cooldown", "") == "-21%",
+			"stat panel shows shop-only bounty and cooldown: %s" % texts)
+	Meta.levels = saved_levels
 	board.damage_mult = bdm
 	board.rate_mult = brm
 	_game.resonance = 0.0

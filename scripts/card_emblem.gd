@@ -99,5 +99,13 @@ func _draw_boost(id: String, r: float) -> void:
 			NeonDraw.circle(self, Vector2.ZERO, r * 0.2, color)
 			NeonDraw.arc(self, Vector2.ZERO, r * 0.55, 0.0, TAU, 28, Color(color, 0.85), 2.0)
 			NeonDraw.arc(self, Vector2.ZERO, r * 0.95, 0.0, TAU, 36, Color(color, 0.5), 2.0)
+		"bounty":
+			# 동전 (처치 보상)
+			NeonDraw.arc(self, Vector2.ZERO, r * 0.9, 0.0, TAU, 32, color, 2.0)
+			NeonDraw.circle(self, Vector2.ZERO, r * 0.35, color)
+		"tuning":
+			# 시계 (스킬 쿨다운)
+			NeonDraw.arc(self, Vector2.ZERO, r * 0.9, 0.0, TAU, 32, color, 2.0)
+			_line([Vector2(0, -r * 0.6), Vector2.ZERO, Vector2(r * 0.45, r * 0.2)])
 		_:
 			NeonDraw.circle(self, Vector2.ZERO, r * 0.3, color)

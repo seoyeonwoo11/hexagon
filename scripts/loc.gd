@@ -188,6 +188,8 @@ const KO := {
 	"DAMAGE PER WAVE": "웨이브당 공격력",
 	"CORE HP": "코어 체력",
 	"TILE HP": "타일 체력",
+	"KILL REWARD": "처치 보상",
+	"SKILL COOLDOWN": "스킬 쿨다운",
 	"All tiles deal +{v}% damage.": "모든 타일 피해 +{v}%.",
 	"All tiles attack {v}% faster.": "모든 타일 공격 속도 +{v}%.",
 	"Core +{v} max HP, other tiles +15% max HP. Repairs all tiles.":
