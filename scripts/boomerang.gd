@@ -18,10 +18,8 @@ const BLADE_R := 22.0
 const SPINS := 3.0
 ## 동시에 떠 있을 수 있는 날 수 (넘으면 가장 오래된 날을 다시 씀)
 const MAX_BLADES := 8
-## SPLITTER로 늘어난 날: 다른 적을 노릴 때 첫 날과 이만큼은 벌어져 있어야 함 (라디안).
-## 노릴 다른 적이 없으면 첫 날 양옆으로 SPREAD만큼 벌려 던진다.
+## SPLITTER로 늘어난 날: 다른 적을 노릴 때 이미 고른 방향과 이만큼은 벌어져 있어야 함 (라디안)
 const MIN_GAP := 0.45
-const SPREAD := 0.6
 ## 강화마다 돌아오는 길 배율 +
 const UPG_RETURN := 0.05
 ## 잔상 (지나온 자리에 몇 개, 진행 몇 간격으로)
@@ -60,10 +58,10 @@ func flight_time() -> float:
 
 ## 가장 가까운 적 쪽으로 날을 던진다. 적이 없으면 false.
 ## 날이 여러 개면 (SPLITTER) 날마다 다른 적을 노린다: 가까운 순서로, 이미 고른 방향과 MIN_GAP 이상
-## 벌어진 적만. 그런 적이 모자라면 남은 날은 첫 날 양옆으로 SPREAD씩 벌려 던진다.
+## 벌어진 적만. 그런 적이 없으면 그 날은 던지지 않는다 (LASER, SPARK처럼 대상이 있을 때만 늘어남).
+## 예전에는 남는 날을 옆으로 벌려 던졌는데, 적이 하나일 때 두 날이 같은 적 쪽으로 가는 것처럼 보였다.
 func fire() -> bool:
-	var target := tile.find_target()
-	if target == null:
+	if tile.find_target() == null:
 		return false
 	var n := tile.target_count()
 	var angles: Array[float] = []
@@ -78,12 +76,6 @@ func fire() -> bool:
 				break
 		if free:
 			angles.append(a)
-	var base: float = angles[0]
-	var k := 1
-	while angles.size() < n:
-		var side := 1.0 if k % 2 == 1 else -1.0
-		angles.append(base + side * SPREAD * ceili(k / 2.0))
-		k += 1
 	for a in angles:
 		_launch(Vector2.from_angle(a))
 	queue_redraw()

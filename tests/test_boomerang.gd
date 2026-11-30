@@ -102,17 +102,20 @@ func _run() -> void:
 			"splitter blades aim at different enemies (%s)" % [dirs])
 	for i in 600:
 		thrower.tick(DT)
-	# 노릴 다른 적이 없으면 양옆으로 벌어진다
+	# 노릴 다른 적이 없으면 날 하나만 (같은 적에게 두 날을 보내지 않음)
 	for e in [mid, side]:
 		e.queue_free()
 	await_free()
-	_check(thrower.fire() and thrower.active_count() == 2, "splitter with one enemy")
-	dirs.clear()
-	for b in thrower._blades:
-		if b["live"]:
-			dirs.append((b["dir"] as Vector2).angle())
-	_check(dirs.size() == 2 and absf(angle_difference(dirs[0], dirs[1])) >= BoomerangThrow.SPREAD - 0.01,
-			"lone target: blades spread apart")
+	_check(thrower.fire() and thrower.active_count() == 1, "splitter with one enemy throws one blade")
+	for i in 600:
+		thrower.tick(DT)
+	# 같은 방향에 몰린 적 둘: 두 날이 겹쳐 날아가지 않게 하나만
+	var behind := _spawn_at(tile.position + Vector2(150, 10))
+	_check(thrower.fire() and thrower.active_count() == 1, "enemies in the same direction get one blade")
+	behind.queue_free()
+	await_free()
+	for i in 600:
+		thrower.tick(DT)
 
 	# 날 수 상한: 아무리 많이 던져도 MAX_BLADES개까지
 	for i in 20:
