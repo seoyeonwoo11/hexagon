@@ -28,6 +28,8 @@ var tiles: Dictionary[Vector2i, HexTile] = {}
 var enemy_layer: Node2D
 ## 치명타 표시 (적 위에 그려짐)
 var crit_fx: CritFx
+## 돈 획득 표시 (처치한 자리, BANK 수입)
+var money_fx: MoneyFx
 ## 전체 강화 배율 (웨이브 클리어 카드로 오른다).
 var damage_mult := 1.0
 var rate_mult := 1.0
@@ -60,6 +62,9 @@ func _ready() -> void:
 	crit_fx = CritFx.new()
 	crit_fx.name = "CritFx"
 	add_child(crit_fx)
+	money_fx = MoneyFx.new()
+	money_fx.name = "MoneyFx"
+	add_child(money_fx)
 	place_tile(CORE, "core")
 
 

@@ -40,6 +40,10 @@ const PAUSE_BUTTON_SIZE := Vector2(230, 76)
 
 var _money_label: Label
 var _money_icon: CoinIcon
+## 돈이 들어올 때 돈 줄이 잠깐 커지며 밝아진다 (한 번에 하나의 Tween만, 연달아 들어오면 처음부터)
+var _money_row: HBoxContainer
+var _money_shown := 0
+var _money_tween: Tween
 var _wave_label: Label
 ## 왼쪽 위: 코어 체력 육각형, 웨이브 진행 줄
 var _core_gauge: CoreGauge
@@ -183,6 +187,27 @@ func _ready() -> void:
 
 func set_money(value: int) -> void:
 	_money_label.text = "%d" % value
+	if value > _money_shown:
+		_pulse_money()
+	_money_shown = value
+
+
+const MONEY_PULSE_SCALE := 1.18
+const MONEY_PULSE_TIME := 0.22
+
+
+func _pulse_money() -> void:
+	if _money_row == null or not _money_row.is_inside_tree():
+		return
+	if _money_tween != null and _money_tween.is_valid():
+		_money_tween.kill()
+	_money_row.pivot_offset = Vector2(0.0, _money_row.size.y / 2.0)
+	_money_row.scale = Vector2.ONE * MONEY_PULSE_SCALE
+	_money_row.modulate = Color(1.6, 1.6, 1.6)
+	_money_tween = create_tween().set_parallel()
+	_money_tween.tween_property(_money_row, "scale", Vector2.ONE, MONEY_PULSE_TIME) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_money_tween.tween_property(_money_row, "modulate", Color.WHITE, MONEY_PULSE_TIME)
 
 
 ## 목표(FINAL_WAVE)까지는 "WAVE 12 / 30", 무한 모드에서는 "WAVE 31  ENDLESS".
@@ -223,6 +248,7 @@ func _build_status(root: MarginContainer) -> void:
 	info.add_child(_spacer(6))
 	_money_label = _make_label(NEON_YELLOW, 30, 700)
 	var money_row := HBoxContainer.new()
+	_money_row = money_row
 	money_row.add_theme_constant_override("separation", 10)
 	money_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_money_icon = CoinIcon.new(32.0)
@@ -520,11 +546,10 @@ func show_tile_panel(tile: HexTile, money: int) -> void:
 		lines.append(Loc.t("ADJACENT TILES +%d%% SPEED") % roundi(tile.haste * 100.0))
 	elif tile.attack != "none" and tile.haste_bonus() > 0.0:
 		lines.append(Loc.t("BOOSTED +%d%% SPEED") % roundi(tile.haste_bonus() * 100.0))
+	if tile.kill_bonus > 0.0:
+		lines.append(Loc.t("KILLS PAY +%d%% $") % roundi(tile.kill_bonus * 100.0))
 	if tile.income > 0:
-		lines.append(Loc.t("INCOME $%d / WAVE") % tile.income)
-		lines.append(Loc.t("INTEREST %d%% OF YOUR $ (MAX $%d)") % [
-				roundi((Game.BANK_INTEREST + Game.BANK_INTEREST_STEP * (tile.level - 1)) * 100.0),
-				tile.income * Game.BANK_INTEREST_CAP])
+		lines.append(Loc.t("$%d EVERY %d S IN WAVES") % [tile.income, roundi(Game.BANK_TICK)])
 	if tile.attack == "laser" and tile.target_count() > 1:
 		lines.append(Loc.t("BEAMS %d") % tile.target_count())
 	if tile.beam:

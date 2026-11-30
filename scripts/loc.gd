@@ -128,8 +128,8 @@ const KO := {
 	"RATE %.1f / S": "공격 초당 %.1f번",
 	"ADJACENT TILES +%d%% SPEED": "맞닿은 타일 공격 속도 +%d%%",
 	"BOOSTED +%d%% SPEED": "BOOSTER 효과 공격 속도 +%d%%",
-	"INCOME $%d / WAVE": "수입 웨이브마다 $%d",
-	"INTEREST %d%% OF YOUR $ (MAX $%d)": "이자 가진 돈의 %d%% (최대 $%d)",
+	"KILLS PAY +%d%% $": "처치 보상 +%d%%",
+	"$%d EVERY %d S IN WAVES": "$%d 벌기 (웨이브 중 %d초마다)",
 	"BEAMS %d": "광선 %d개",
 	"LOCK-ON BEAM": "고정 광선",
 	"FOCUS +%d%% / HIT (MAX x%.1f)": "집중 맞힐 때마다 +%d%% (최대 x%.1f)",
@@ -150,8 +150,8 @@ const KO := {
 	"RANGE +%d    SPEED +%d%%": "사거리 +%d    공격 속도 +%d%%",
 	"RANGE +%d    WAVE SPEED +%d%%": "사거리 +%d    파장 속도 +%d%%",
 	"STUN %.1f S > %.1f S": "스턴 %.1f초 > %.1f초",
-	"INCOME $%d > $%d": "수입 $%d > $%d",
-	"INTEREST +%d%%": "이자 +%d%%",
+	"KILL BONUS +%d%% > +%d%%": "처치 보상 +%d%% > +%d%%",
+	"$%d > $%d EVERY %d S": "$%d > $%d (%d초마다)",
 	"+1 BOUNCE": "튕김 +1",
 	"HASTE +%d%% > +%d%%": "가속 +%d%% > +%d%%",
 	"+1 ORB": "구체 +1",
@@ -203,8 +203,8 @@ const KO := {
 			"화염방사기. 가장 가까운 적에게 부채꼴 불길을 뿜어 불태웁니다. 가까울수록 더 아픕니다. 불은 맞닿은 적에게 번집니다.",
 	"Every 2.5 seconds sends out a shockwave that briefly stuns enemies it passes. Attack speed makes the wave spread faster. Bosses are stunned for less.":
 			"2.5초마다 충격파를 퍼뜨려 지나간 적을 잠깐 스턴시킵니다. 공격 속도가 오르면 파장이 더 빨리 퍼집니다. 보스는 짧게 스턴됩니다.",
-	"Earns money after every wave, plus interest on your savings.":
-			"웨이브가 끝날 때마다 돈을 벌고, 가진 돈에 이자도 붙습니다.",
+	"Enemy kills pay 20% more money (a second BANK adds half). Also earns $2 every 3 seconds during waves.":
+			"적을 처치하면 돈을 20% 더 받습니다 (BANK가 더 있으면 절반씩 더해짐). 웨이브 중에는 3초마다 $2도 법니다.",
 	# ---------------------------------------------------------------- 장비 설명
 	"+40% attack range.": "사거리 +40%.",
 	"Hits one extra target each attack (ORBIT: +1 orb, HIVE: +1 drone, BURN: +1 flame).":

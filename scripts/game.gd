@@ -51,10 +51,10 @@ const BOOST_BASE := {"damage": 10.0, "rate": 10.0, "repair": 25.0, "resonance": 
 const BOOST_PER_WAVE := {"damage": 0.3, "rate": 0.3, "repair": 4.0, "resonance": 0.0}
 ## REINFORCE: 코어 말고 지금 있는 타일들의 최대 체력 증가 비율
 const REINFORCE_TILE_HP := 0.15
-## BANK 이자: 웨이브 클리어 때 가진 돈의 BANK_INTEREST(강화마다 +1%p), 최대 수입 × BANK_INTEREST_CAP
-const BANK_INTEREST := 0.04
-const BANK_INTEREST_STEP := 0.01
-const BANK_INTEREST_CAP := 3
+## BANK: 웨이브 중(적과 싸우는 동안만, 카드 고를 때는 멈춤) BANK_TICK초마다 BANK마다 income만큼 벌고,
+## 적을 처치하면 보상에 모든 BANK의 kill_bonus 합만큼 더 준다 (소수점은 모아 뒀다가 1이 되면 줌).
+const BANK_TICK := 3.0
+const BANK_EXTRA_RATIO := 0.5
 ## 카드 다시 뽑기(리롤): 카드가 뜰 때마다 1번까지. 값은 판 전체에서 쓴 횟수만큼 REROLL_GROWTH배씩
 ## 오른다 (웨이브가 바뀌어도 내려가지 않음): 30, 60, 120, 240, 480 ...
 const REROLL_BASE := 30
@@ -66,6 +66,9 @@ const REROLLS_PER_WAVE := 1
 @onready var camera: Camera2D = $Camera2D
 
 var money := 0
+## BANK: 다음 수입까지 쌓인 시간, 처치 보너스의 남은 소수점
+var _bank_timer := 0.0
+var _bank_carry := 0.0
 var wave := 0
 var is_over := false
 var speed_multiplier := 1.0
@@ -322,6 +325,7 @@ func _process(delta: float) -> void:
 			if _intermission <= 0.0:
 				_begin_wave()
 		State.WAVE:
+			_tick_banks(delta)
 			if _to_spawn > 0 or _boss_pending:
 				_spawn_timer -= delta
 				if _spawn_timer <= 0.0:
@@ -616,12 +620,6 @@ func _on_wave_cleared() -> void:
 	# RESONANCE는 더하기로 쌓인다 (곱하면 후반에 끝없이 불어남)
 	if resonance > 0.0:
 		board.damage_mult += resonance
-	var interest := 0
-	for tile in board.tiles.values():
-		if tile.income > 0:
-			interest += bank_interest(tile)
-			add_money(tile.income)
-	add_money(interest)
 	hud.hide_banner()
 	if board.moving:
 		board.cancel_move()
@@ -631,10 +629,39 @@ func _on_wave_cleared() -> void:
 	_offer_options()
 
 
-## BANK 한 칸이 이번 웨이브에 줄 이자 (지금 가진 돈 기준).
-func bank_interest(tile: HexTile) -> int:
-	var rate := BANK_INTEREST + BANK_INTEREST_STEP * (tile.level - 1)
-	return mini(floori(money * rate), tile.income * BANK_INTEREST_CAP)
+## BANK 시간 수입: 웨이브 중에만 시간이 쌓이고, BANK_TICK마다 BANK 위에 +$가 떠오른다.
+func _tick_banks(delta: float) -> void:
+	_bank_timer += delta
+	if _bank_timer < BANK_TICK:
+		return
+	_bank_timer -= BANK_TICK
+	for tile in board.tiles.values():
+		if tile.income > 0:
+			add_money(tile.income)
+			board.money_fx.spawn(tile.global_position, tile.income, true)
+
+
+## BANK들의 처치 보너스 (0.2 = +20%). 가장 센 BANK는 전부, 나머지는 BANK_EXTRA_RATIO만큼만 더해진다
+## (BANK만 잔뜩 깔아 보너스가 끝없이 쌓이지 않게. BOOSTER와 같은 규칙)
+func bank_kill_bonus() -> float:
+	var best := 0.0
+	var total := 0.0
+	for tile in board.tiles.values():
+		if tile.kill_bonus > 0.0:
+			best = maxf(best, tile.kill_bonus)
+			total += tile.kill_bonus
+	return best + (total - best) * BANK_EXTRA_RATIO
+
+
+## 처치 보상 reward에 더해 줄 BANK 보너스 (소수점은 _bank_carry에 모아 둔다)
+func _bank_bonus(reward: int) -> int:
+	var rate := bank_kill_bonus()
+	if rate <= 0.0:
+		return 0
+	_bank_carry += reward * rate
+	var bonus := floori(_bank_carry)
+	_bank_carry -= bonus
+	return bonus
 
 
 ## kind 종류의 적을 전역 위치 pos에 만든다. 능력치 = 웨이브 기본값 × 종류 배율.
@@ -682,7 +709,9 @@ func _on_enemy_died(enemy: Enemy, reward: int) -> void:
 		kills[enemy.kind] = kills.get(enemy.kind, 0) + 1
 		Sfx.play("boss_kill" if enemy.is_boss else "kill")
 	if reward > 0:
-		add_money(reward)
+		var bonus := _bank_bonus(reward)
+		add_money(reward + bonus)
+		board.money_fx.spawn(enemy.global_position, reward + bonus, bonus > 0)
 	# SPLITTER: 처치되면 작은 적으로 갈라진다
 	if enemy.killed and enemy.splits_into != "" and not is_over:
 		for i in enemy.split_count:

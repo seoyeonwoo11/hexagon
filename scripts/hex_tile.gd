@@ -19,7 +19,9 @@ const UPG_DAMAGE := 1.5
 const UPG_INTERVAL := 0.9
 const UPG_RANGE := 20.0
 const UPG_HP := 20.0
-const UPG_INCOME := 6
+## BANK: 강화마다 3초 수입 +$1, 처치 보너스 +5%p
+const UPG_INCOME := 1
+const UPG_KILL_BONUS := 0.05
 ## CORE: 이 레벨에 도달하면 광선 +1 (LASER는 한 적에 꽂는 광선이라 대신 집중이 세짐)
 const EXTRA_BEAM_LEVELS: Array[int] = [3, 5]
 ## LASER: 대상이 없을 때 새 대상을 찾는 간격(초), 강화마다 집중 보너스 +3%p
@@ -47,7 +49,10 @@ var hp := 60.0
 var base_damage := 5.0
 var attack_range := 260.0
 var fire_interval := 0.4
+## BANK: 웨이브 중 Game.BANK_TICK초마다 버는 돈
 var income := 0
+## BANK: 처치 보상에 더해 주는 비율 (0.2 = +20%). BANK가 여러 개면 더해진다.
+var kill_bonus := 0.0
 ## SPARK: 번개가 튕기는 횟수와 거리
 var bounces := 0
 var bounce_range := 0.0
@@ -137,6 +142,7 @@ func setup(tile_kind: String) -> void:
 	attack_range = def["range"]
 	fire_interval = def["interval"]
 	income = def["income"]
+	kill_bonus = def.get("kill_bonus", 0.0)
 	bounces = def.get("bounces", 0)
 	bounce_range = def.get("bounce_range", 0.0)
 	orbs = def.get("orbs", 0)
@@ -353,8 +359,7 @@ func apply_hit(enemy: Enemy, amount: float) -> void:
 		enemy.flash_crit()
 		Sfx.play("crit")
 		if board != null and board.crit_fx != null:
-			board.crit_fx.spawn(enemy.global_position, amount * (1.0 - enemy.armor),
-					enemy.get_instance_id())
+			board.crit_fx.spawn(enemy.global_position, enemy.get_instance_id())
 	var pos := enemy.global_position
 	enemy.take_damage(amount, self)
 	if has_gear("detonator"):
@@ -402,6 +407,7 @@ func upgrade() -> void:
 	match kind:
 		"bank":
 			income += UPG_INCOME
+			kill_bonus += UPG_KILL_BONUS
 		"spark":
 			bounces += 1
 		"orbit":
@@ -443,8 +449,10 @@ func upgrade_preview() -> Array[String]:
 					roundi((1.0 / UPG_INTERVAL - 1.0) * 100.0)])
 	match kind:
 		"bank":
-			lines.append(Loc.t("INCOME $%d > $%d") % [income, income + UPG_INCOME])
-			lines.append(Loc.t("INTEREST +%d%%") % roundi(Game.BANK_INTEREST_STEP * 100.0))
+			lines.append(Loc.t("KILL BONUS +%d%% > +%d%%") % [roundi(kill_bonus * 100.0),
+					roundi((kill_bonus + UPG_KILL_BONUS) * 100.0)])
+			lines.append(Loc.t("$%d > $%d EVERY %d S") % [income, income + UPG_INCOME,
+					roundi(Game.BANK_TICK)])
 		"spark":
 			lines.append(Loc.t("+1 BOUNCE"))
 		"booster":
