@@ -99,7 +99,7 @@ const DEFS := {
 		"enrage_at": 0.25, "enrage_speed": 1.4, "spin": 0.12, "deco_spin": 0.7,
 	},
 	## 2스테이지: 혜성. 다른 보스처럼 걸어오다가 가장 가까운 타일이 170 안에 들어오면 치고 빠진다:
-	## 그 자리에서 0.8초 멈춰 번쩍인 뒤 6배로 들이받고 (4.5배 피해), 감지한 자리로 튕겨 돌아가 1.6초 쉬고 다시.
+	## 그 자리에서 0.8초 멈춰 번쩍인 뒤 6배로 들이받고 (4.5배 피해), 감지한 자리로 튕겨 돌아가 1.2초 쉬고 다시.
 	## 돌진 준비와 돌진 중에는 감속, 빙결, 스턴, 밀치기 무시.
 	## 6초마다 DASHER 2마리.
 	"comet": {
@@ -107,7 +107,7 @@ const DEFS := {
 		"radius": 40.0, "hp": 46.0, "speed": 0.38, "reward": 60.0, "contact": 2.2,
 		"armor": 0.2, "from_wave": 999, "weight": 0.0, "melee": true, "hit_interval": 1.0,
 		"is_boss": true, "final": true, "summon": "dasher", "summon_count": 2, "summon_every": 6.0,
-		"strike_range": 170.0, "strike_rest": 1.6,
+		"strike_range": 170.0, "strike_rest": 1.2,
 		"dash_time": 0.9, "dash_speed": 6.0, "dash_windup": 0.8, "dash_hit": 4.5,
 		"dash_unstoppable": true,
 		"enrage_at": 0.4, "enrage_speed": 1.3, "deco_spin": 1.2,
