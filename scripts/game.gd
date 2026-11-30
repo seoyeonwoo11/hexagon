@@ -54,6 +54,7 @@ const REINFORCE_TILE_HP := 0.15
 ## BANK: 웨이브 중(적과 싸우는 동안만, 카드 고를 때는 멈춤) BANK_TICK초마다 BANK마다 income만큼 벌고,
 ## 적을 처치하면 보상에 모든 BANK의 kill_bonus 합만큼 더 준다 (소수점은 모아 뒀다가 1이 되면 줌).
 const BANK_TICK := 3.0
+const BANK_EXTRA_RATIO := 0.5
 ## 카드 다시 뽑기(리롤): 카드가 뜰 때마다 1번까지. 값은 판 전체에서 쓴 횟수만큼 REROLL_GROWTH배씩
 ## 오른다 (웨이브가 바뀌어도 내려가지 않음): 30, 60, 120, 240, 480 ...
 const REROLL_BASE := 30
@@ -640,12 +641,16 @@ func _tick_banks(delta: float) -> void:
 			board.money_fx.spawn(tile.global_position, tile.income, true)
 
 
-## 모든 BANK의 처치 보너스 합 (0.2 = +20%)
+## BANK들의 처치 보너스 (0.2 = +20%). 가장 센 BANK는 전부, 나머지는 BANK_EXTRA_RATIO만큼만 더해진다
+## (BANK만 잔뜩 깔아 보너스가 끝없이 쌓이지 않게. BOOSTER와 같은 규칙)
 func bank_kill_bonus() -> float:
+	var best := 0.0
 	var total := 0.0
 	for tile in board.tiles.values():
-		total += tile.kill_bonus
-	return total
+		if tile.kill_bonus > 0.0:
+			best = maxf(best, tile.kill_bonus)
+			total += tile.kill_bonus
+	return best + (total - best) * BANK_EXTRA_RATIO
 
 
 ## 처치 보상 reward에 더해 줄 BANK 보너스 (소수점은 _bank_carry에 모아 둔다)

@@ -203,8 +203,8 @@ const KO := {
 			"화염방사기. 가장 가까운 적에게 부채꼴 불길을 뿜어 불태웁니다. 가까울수록 더 아픕니다. 불은 맞닿은 적에게 번집니다.",
 	"Every 2.5 seconds sends out a shockwave that briefly stuns enemies it passes. Attack speed makes the wave spread faster. Bosses are stunned for less.":
 			"2.5초마다 충격파를 퍼뜨려 지나간 적을 잠깐 스턴시킵니다. 공격 속도가 오르면 파장이 더 빨리 퍼집니다. 보스는 짧게 스턴됩니다.",
-	"Enemy kills pay 20% more money. Also earns $2 every 3 seconds during waves.":
-			"적을 처치하면 돈을 20% 더 받습니다. 웨이브 중에는 3초마다 $2를 벌기도 합니다.",
+	"Enemy kills pay 20% more money (a second BANK adds half). Also earns $2 every 3 seconds during waves.":
+			"적을 처치하면 돈을 20% 더 받습니다 (BANK가 더 있으면 절반씩 더해짐). 웨이브 중에는 3초마다 $2도 법니다.",
 	# ---------------------------------------------------------------- 장비 설명
 	"+40% attack range.": "사거리 +40%.",
 	"Hits one extra target each attack (ORBIT: +1 orb, HIVE: +1 drone, BURN: +1 flame).":

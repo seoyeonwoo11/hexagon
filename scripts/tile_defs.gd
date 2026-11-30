@@ -70,7 +70,7 @@ const DEFS := {
 		"name": "BANK", "color": Color(0.8, 0.45, 1.0), "attack": "none",
 		"max_hp": 50.0, "damage": 0.0, "range": 0.0, "interval": 1.0, "income": 2,
 		"kill_bonus": 0.2,
-		"desc": "Enemy kills pay 20% more money. Also earns $2 every 3 seconds during waves.",
+		"desc": "Enemy kills pay 20% more money (a second BANK adds half). Also earns $2 every 3 seconds during waves.",
 	},
 }
 

@@ -399,8 +399,13 @@ func _run() -> void:
 		for n in HexGrid.neighbors(c):
 			if bank_cell == Vector2i(99, 99) and board.is_inside(n) and not board.tiles.has(n):
 				bank_cell = n
+	# 앞에서 무작위 카드로 놓인 BANK는 치운다
+	for t in board.tiles.values().duplicate():
+		if t.kind == "bank":
+			board._on_tile_destroyed(t)
+	var others_bonus := _game.bank_kill_bonus()
+	_check(is_zero_approx(others_bonus), "no banks, no kill bonus")
 	var bank_t := board.place_tile(bank_cell, "bank")
-	var others_bonus := _game.bank_kill_bonus() - bank_t.kill_bonus
 	_game.state = Game.State.WAVE
 	_game._on_wave_cleared()
 	_game.hud.hide_choices()
@@ -410,7 +415,16 @@ func _run() -> void:
 	var paid := 0
 	for i in 10:
 		paid += _game._bank_bonus(10)
-	_check(paid == roundi(100.0 * (others_bonus + 0.2)), "bank kill bonus +20%% (got %d)" % paid)
+	_check(paid == roundi(100.0 * _game.bank_kill_bonus()), "bank kill bonus paid (got %d)" % paid)
+	if is_zero_approx(others_bonus):
+		_check(is_equal_approx(_game.bank_kill_bonus(), 0.2), "one bank: kills +20%")
+		# 두 번째 BANK는 절반만 더해진다
+		var bank2: HexTile = null
+		for n in HexGrid.neighbors(bank_cell):
+			if bank2 == null and board.is_inside(n) and not board.tiles.has(n):
+				bank2 = board.place_tile(n, "bank")
+		_check(is_equal_approx(_game.bank_kill_bonus(), 0.3), "second bank adds half (%.2f)" % _game.bank_kill_bonus())
+		board._on_tile_destroyed(bank2)
 	# 1원짜리 처치 5번이면 보너스 1 (소수점은 모아서 줌)
 	if is_zero_approx(others_bonus):
 		_game._bank_carry = 0.0
