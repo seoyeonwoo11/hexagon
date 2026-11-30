@@ -5,6 +5,7 @@ extends RefCounted
 ##         "orbit" (타일 주위를 도는 구체가 닿은 적에게 피해), "drone" (드론이 쫓아가 들이받음),
 ##         "archer" (화살, 맞닿은 ARCHER 수만큼 강해짐), "burn" (가까운 적 쪽으로 부채꼴 불길, 화상),
 ##         "shock" (몇 초마다 퍼지는 충격파가 범위 안 적을 잠깐 스턴, 피해는 아주 약함),
+##         "boomerang" (가까운 적 쪽으로 날을 던짐, 사거리 끝까지 갔다가 돌아오며 경로의 적을 두 번 때림),
 ##         "none" (공격 안 함. BOOSTER, BANK)
 
 const DEFS := {
@@ -60,6 +61,12 @@ const DEFS := {
 		"stun": 0.5,
 		"desc": "Every 2.5 seconds sends out a shockwave that briefly stuns enemies it passes. Attack speed makes the wave spread faster. Bosses are stunned for less.",
 	},
+	"boomerang": {
+		"name": "BOOMERANG", "color": Color(0.72, 1.0, 0.2), "attack": "boomerang",
+		"max_hp": 60.0, "damage": 10.0, "range": 250.0, "interval": 1.0, "income": 0,
+		"return_mult": 1.3,
+		"desc": "Throws a blade that flies out and comes back, cutting every enemy in its path both ways. The return hit deals 30% more.",
+	},
 	"booster": {
 		"name": "BOOSTER", "color": Color(1.0, 0.6, 0.15), "attack": "none",
 		"max_hp": 60.0, "damage": 0.0, "range": 0.0, "interval": 1.0, "income": 0,
@@ -75,7 +82,7 @@ const DEFS := {
 }
 
 ## 웨이브 클리어 카드로 얻을 수 있는 타일.
-const PLACEABLE: Array[String] = ["laser", "spark", "frost", "orbit", "booster", "bank", "drone", "archer", "burn", "shock"]
+const PLACEABLE: Array[String] = ["laser", "spark", "frost", "orbit", "booster", "bank", "drone", "archer", "burn", "shock", "boomerang"]
 
 
 static func get_def(kind: String) -> Dictionary:

@@ -32,7 +32,7 @@ const CAP_PER_STAGE := 3
 ## BOOSTER는 가격이 없어서 처음부터 풀려 있다. 처음 타일(BOOSTER 포함)이 5개라 새 저장에서도 바로 5개를 고를 수 있다.
 ## SPARK는 예전에 12 SHARD로 사야 했다. 예전 저장에서 산 SPARK도 그냥 기본 타일로 남는다.
 const STARTER_TILES: Array[String] = ["laser", "spark", "frost", "bank"]
-const TILE_PRICES := {"archer": 15, "orbit": 20, "burn": 20, "shock": 15, "drone": 25}
+const TILE_PRICES := {"archer": 15, "orbit": 20, "burn": 20, "shock": 15, "boomerang": 20, "drone": 25}
 ## 게임에서 빠진 타일과 그때 가격. 예전 저장 파일에서 산 적이 있으면 SHARD로 돌려준다.
 const REMOVED_TILES := {"prism": 20}
 ## 한 판에 들고 갈 타일 종류 수 (출정 타일). 카드에는 이 타일들만 나온다.

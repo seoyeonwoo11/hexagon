@@ -240,6 +240,17 @@ def s_shock():
     return finish(mix(thump, ring, buzz, whoosh), 0.5)
 
 
+def s_boomerang():
+    """BOOMERANG 날 던지기: 빙글빙글 도는 바람 소리 (떨리는 휘익) + 짧은 금속성 칭."""
+    d = 0.4
+    t = t_of(d)
+    flutter = 0.55 + 0.45 * np.sin(2 * np.pi * 17 * t) ** 2
+    whoosh = bp(noise(d), 900, 4200) * flutter * env(int(d * SR), 0.03, 0.2, 0.08) * 0.6
+    swish = sine(sweep(700, 1300, d, 0.7), d) * flutter * env(int(d * SR), 0.02, 0.15, 0.06) * 0.18
+    ting = chime(2350, 0.18, 0.06) * 0.25
+    return finish(mix(whoosh, swish, ting), 0.5)
+
+
 def s_frost():
     d = 0.45
     parts = [chime(f, d, 0.12) * g for f, g in ((2093, 0.6), (2637, 0.45), (3136, 0.35))]

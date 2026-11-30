@@ -81,6 +81,8 @@ var burn_time := 0.0
 ## SHOCK: 충격파 스턴 시간(초)과 링이 퍼지는 속도 배율 (강화마다 빨라짐)
 var stun_time := 0.0
 var wave_speed := 1.0
+## BOOMERANG: 돌아오는 길 피해 배율 (1.3 = 30% 더 셈)
+var return_mult := 0.0
 var level := 1
 var selected := false:
 	set(value):
@@ -115,6 +117,7 @@ var _frost_field: FrostField
 var _drones: Array[Drone] = []
 var _flame: FlameJet
 var _shock: ShockWave
+var _boomerang: BoomerangThrow
 ## 다시 그리기 판단용: 마지막으로 그렸을 때의 상태 (몸체, 위에 얹는 표시)
 var _drawn_state := []
 var _drawn_overlay := []
@@ -155,6 +158,11 @@ func setup(tile_kind: String) -> void:
 	cone = def.get("cone", 0.0)
 	burn_time = def.get("burn_time", 0.0)
 	stun_time = def.get("stun", 0.0)
+	return_mult = def.get("return_mult", 0.0)
+	if attack == "boomerang" and _boomerang == null:
+		_boomerang = BoomerangThrow.new()
+		_boomerang.tile = self
+		add_child(_boomerang)
 	if attack == "shock" and _shock == null:
 		_shock = ShockWave.new()
 		_shock.tile = self
@@ -426,6 +434,8 @@ func upgrade() -> void:
 		"shock":
 			stun_time = minf(stun_time + ShockWave.UPG_STUN, ShockWave.STUN_MAX)
 			wave_speed /= UPG_INTERVAL
+		"boomerang":
+			return_mult += BoomerangThrow.UPG_RETURN
 		"laser", "core":
 			if EXTRA_BEAM_LEVELS.has(level) and not beam:
 				extra_beams += 1
@@ -473,6 +483,9 @@ func upgrade_preview() -> Array[String]:
 			if stun_time < ShockWave.STUN_MAX:
 				lines.append(Loc.t("STUN %.1f S > %.1f S") % [stun_time,
 						minf(stun_time + ShockWave.UPG_STUN, ShockWave.STUN_MAX)])
+		"boomerang":
+			lines.append(Loc.t("RETURN HIT x%.2f > x%.2f") % [return_mult,
+					return_mult + BoomerangThrow.UPG_RETURN])
 		"frost":
 			lines.append(Loc.t("SLOW %d%% > %d%%") % [roundi((1.0 - frost_slow) * 100.0),
 					roundi((1.0 - maxf(frost_slow * FROST_SLOW_STEP, FROST_SLOW_MIN)) * 100.0)])
@@ -521,6 +534,8 @@ func _process(delta: float) -> void:
 		_flame.tick(delta)
 	if _shock != null:
 		_shock.tick(delta)
+	if _boomerang != null:
+		_boomerang.tick(delta)
 	# 밝기 맥동은 다시 그리지 않고 투명도로만
 	self_modulate.a = 0.85 + 0.15 * sin(_time * 2.5)
 	_redraw_if_needed()
@@ -619,6 +634,10 @@ func _fire() -> void:
 			if _shock.fire():
 				_cooldown = interval()
 				Sfx.play("shock")
+		"boomerang":
+			if _boomerang.fire():
+				_cooldown = interval()
+				Sfx.play("boomerang")
 		"frost":
 			var targets := enemies_in_range()
 			_cooldown = interval()
@@ -988,6 +1007,9 @@ static func draw_glyph(canvas: CanvasItem, kind: String, r: float, c: Color, int
 					for j in 9:
 						pts.append(Vector2.from_angle(PI * side + lerpf(-0.85, 0.85, j / 8.0)) * rr)
 					NeonDraw.polyline(canvas, pts, c, w, 2.0)
+		"boomerang":
+			# 꺾인 날 두 개 (부메랑)
+			BoomerangThrow.draw_blade_shape(canvas, Vector2(0, r * 0.12), r * 1.1, -0.35, c, intensity)
 		"booster":
 			# 위로 향한 겹 화살표 두 개
 			for k in 2:
