@@ -54,7 +54,7 @@ func _meta_rules() -> void:
 	_check(Meta.stage == 1 and Meta.is_stage_unlocked(1) and not Meta.is_stage_unlocked(2),
 			"only stage 1 open at first")
 	_check(not Meta.select_stage(2) and Meta.stage == 1, "cannot pick a locked stage")
-	_check(Meta.upgrade_max("damage") == 5, "upgrade cap 5 at first")
+	_check(Meta.upgrade_max("damage") == 3, "upgrade cap 3 at first")
 	_check(not Meta.is_upgrade_unlocked("bounty") and Meta.upgrade_cost("bounty") == -1,
 			"bounty locked before stage 1 clear")
 	Meta.shards = 10000
@@ -64,7 +64,7 @@ func _meta_rules() -> void:
 	_check(Meta.max_loadout() == Meta.MAX_LOADOUT, "base loadout size")
 	for i in 5:
 		Meta.buy_upgrade("damage")
-	_check(Meta.level("damage") == 5 and Meta.upgrade_cost("damage") == -1, "capped at 5")
+	_check(Meta.level("damage") == 3 and Meta.upgrade_cost("damage") == -1, "capped at 3")
 
 	# SHARD 배율
 	_check(Meta.shards_for_run(21, 1) == Meta.shards_for_run(21), "stage 1 shards unchanged")
@@ -73,13 +73,13 @@ func _meta_rules() -> void:
 	_check(Meta.shards_for_victory(1) == Meta.shards_for_run(EnemyDefs.FINAL_WAVE + 1)
 			+ Meta.VICTORY_BONUS, "stage 1 victory pays the old amount")
 
-	# 1스테이지 클리어: 2스테이지, 상한 +3, BOUNTY
+	# 1스테이지 클리어: 2스테이지, 상한 +1, BOUNTY
 	var before := Meta.shards
 	var got := Meta.finish_victory(1)
 	_check(got == Meta.shards_for_victory(1) and Meta.shards == before + got, "victory shards")
 	_check(Meta.stage_cleared == 1 and Meta.is_stage_unlocked(2) and not Meta.is_stage_unlocked(3),
 			"stage 2 opens")
-	_check(Meta.upgrade_max("damage") == 5 + Meta.CAP_PER_STAGE and Meta.upgrade_cost("damage") > 0,
+	_check(Meta.upgrade_max("damage") == 3 + Meta.CAP_PER_STAGE and Meta.upgrade_cost("damage") > 0,
 			"upgrade cap raised")
 	_check(Meta.upgrade_max("bounty") == 5, "fixed upgrades do not grow")
 	_check(Meta.is_upgrade_unlocked("bounty") and Meta.buy_upgrade("bounty"), "bounty unlocked")
@@ -124,7 +124,7 @@ func _meta_rules() -> void:
 	_check(Meta.is_upgrade_unlocked("tuning") and Meta.buy_upgrade("tuning"), "tuning after stage 4")
 	_check(Meta.cooldown_mult() < 1.0, "tuning shortens cooldowns")
 	Meta.finish_victory(n)
-	_check(Meta.stage_cleared == n and Meta.upgrade_max("damage") == 5 + Meta.CAP_PER_STAGE * n,
+	_check(Meta.stage_cleared == n and Meta.upgrade_max("damage") == 3 + Meta.CAP_PER_STAGE * n,
 			"last stage raises the cap too")
 	_check(not Meta.last_unlocks[0].contains(StageDefs.title(n + 1)), "no stage after the last")
 	Meta.advance_after_clear()

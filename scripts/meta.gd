@@ -8,15 +8,15 @@ extends RefCounted
 ## 상한은 max + 깬 스테이지 수 × CAP_PER_STAGE (upgrade_max). "fixed": true면 max에서 멈춘다.
 ## "unlock"이 있으면 그 스테이지 보상(StageDefs의 "upgrade:<id>")으로 풀린다.
 const UPGRADES := [
-	{"id": "core_hp", "title": "CORE PLATING", "desc": "Core +25 max HP", "max": 5,
+	{"id": "core_hp", "title": "CORE PLATING", "desc": "Core +25 max HP", "max": 3,
 			"cost_base": 5, "cost_step": 5, "color": Color(0.0, 0.95, 1.0)},
-	{"id": "damage", "title": "POWER GRID", "desc": "All tiles +8% damage", "max": 5,
+	{"id": "damage", "title": "POWER GRID", "desc": "All tiles +8% damage", "max": 3,
 			"cost_base": 6, "cost_step": 6, "color": Color(1.0, 0.35, 0.45)},
-	{"id": "rate", "title": "FAST CYCLE", "desc": "All tiles attack 5% faster", "max": 5,
+	{"id": "rate", "title": "FAST CYCLE", "desc": "All tiles attack 5% faster", "max": 3,
 			"cost_base": 6, "cost_step": 6, "color": Color(0.3, 1.0, 0.85)},
-	{"id": "tile_hp", "title": "HARD SHELL", "desc": "All tiles +10% max HP", "max": 5,
+	{"id": "tile_hp", "title": "HARD SHELL", "desc": "All tiles +10% max HP", "max": 3,
 			"cost_base": 4, "cost_step": 4, "color": Color(0.55, 0.75, 1.0)},
-	{"id": "money", "title": "SEED FUND", "desc": "Start each run with +$10", "max": 5,
+	{"id": "money", "title": "SEED FUND", "desc": "Start each run with +$10", "max": 3,
 			"cost_base": 4, "cost_step": 4, "color": Color(1.0, 0.85, 0.1)},
 	{"id": "bounty", "title": "BOUNTY", "desc": "Enemies drop +8% money", "max": 5,
 			"cost_base": 10, "cost_step": 8, "color": Color(1.0, 0.65, 0.2), "fixed": true,
@@ -25,8 +25,10 @@ const UPGRADES := [
 			"cost_base": 12, "cost_step": 10, "color": Color(0.75, 0.55, 1.0), "fixed": true,
 			"unlock": "upgrade:tuning"},
 ]
-## 스테이지를 처음 깰 때마다 영구 강화 상한이 오르는 단계 수
-const CAP_PER_STAGE := 3
+## 스테이지를 처음 깰 때마다 영구 강화 상한이 오르는 단계 수.
+## 예전엔 기본 5 + 스테이지마다 3 (5스테이지에서 17레벨, 피해 +136%)이라 강화 카드(+10%대)가
+## 거의 티가 안 났다. 기본 3 + 스테이지마다 1 (3/4/5/6/7, 다 깨면 8)로 줄이고 적 체력을 그만큼 낮췄다.
+const CAP_PER_STAGE := 1
 
 ## 처음부터 쓸 수 있는 타일과 SHARD로 사야 하는 타일 (가격).
 ## BOOSTER는 가격이 없어서 처음부터 풀려 있다. 처음 타일(BOOSTER 포함)이 5개라 새 저장에서도 바로 5개를 고를 수 있다.
@@ -204,6 +206,23 @@ static func buy_upgrade(id: String) -> bool:
 	levels[id] = level(id) + 1
 	save_data()
 	return true
+
+
+## 지금 상한보다 높은 레벨(상한을 줄이기 전 저장)은 상한까지 내리고 그 레벨에 쓴 SHARD를 돌려준다.
+## 하나라도 내렸으면 true.
+static func _trim_levels() -> bool:
+	var trimmed := false
+	for u in UPGRADES:
+		var id: String = u["id"]
+		var cap := upgrade_max(id)
+		var lv := level(id)
+		if lv <= cap:
+			continue
+		for i in range(cap, lv):
+			shards += u["cost_base"] + u["cost_step"] * i
+		levels[id] = cap
+		trimmed = true
+	return trimmed
 
 
 static func is_tile_unlocked(kind: String) -> bool:
@@ -428,5 +447,7 @@ static func load_data() -> void:
 			unlocked_cores.append(String(id))
 	var saved_core := String(cfg.get_value("meta", "core", "core"))
 	core_type = saved_core if CoreDefs.DEFS.has(saved_core) and is_core_unlocked(saved_core) else "core"
+	if _trim_levels():
+		refunded = true
 	if refunded:
 		save_data()

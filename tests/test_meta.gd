@@ -58,7 +58,7 @@ func _run() -> void:
 	_check(Meta.upgrade_cost("core_hp") == 10, "next cost 10")
 	for i in 10:
 		Meta.buy_upgrade("core_hp")
-	_check(Meta.level("core_hp") == 5 and Meta.upgrade_cost("core_hp") == -1, "max level 5")
+	_check(Meta.level("core_hp") == 3 and Meta.upgrade_cost("core_hp") == -1, "max level 3")
 	Meta.buy_upgrade("damage")
 	Meta.buy_upgrade("money")
 	Meta.buy_upgrade("tile_hp")
@@ -106,7 +106,7 @@ func _run() -> void:
 	Meta.save_data()
 	Meta.reset()
 	Meta.load_data()
-	_check(Meta.shards == shards and Meta.level("core_hp") == 5 and Meta.is_tile_unlocked("orbit")
+	_check(Meta.shards == shards and Meta.level("core_hp") == 3 and Meta.is_tile_unlocked("orbit")
 			and Meta.is_tile_unlocked("spark"), "save/load roundtrip")
 	_check(Meta.in_loadout("drone") and not Meta.in_loadout("spark") and Meta.loadout.size() == 5,
 			"loadout saved (%s)" % [Meta.loadout])
@@ -143,11 +143,25 @@ func _run() -> void:
 	Meta.shards = shards
 	Meta.save_data()
 
+	# 상한을 줄이기 전 저장 (CORE PLATING 5레벨): 상한(3)까지 내리고 4, 5레벨 값(20 + 25)을 돌려준다
+	cfg.load(Meta.save_path)
+	var old_levels: Dictionary = cfg.get_value("meta", "levels", {}).duplicate()
+	old_levels["core_hp"] = 5
+	cfg.set_value("meta", "levels", old_levels)
+	cfg.save(Meta.save_path)
+	Meta.load_data()
+	_check(Meta.level("core_hp") == 3 and Meta.shards == shards + 45,
+			"over-cap levels trimmed and refunded (%d -> %d)" % [shards, Meta.shards])
+	Meta.load_data()
+	_check(Meta.shards == shards + 45, "trim refund only once")
+	Meta.shards = shards
+	Meta.save_data()
+
 	# START: 영구 강화가 판에 적용된다
 	_game.shop.start_pressed.emit()
 	var core := _game.board.core_tile()
 	_check(_game.started and not _game.shop.is_open(), "start closes shop")
-	_check(core.max_hp == (100.0 + 125.0) * 1.1 and core.hp == core.max_hp, "core hp bonus")
+	_check(core.max_hp == (100.0 + 75.0) * 1.1 and core.hp == core.max_hp, "core hp bonus")
 	_check(_game.money == 10, "start money bonus")
 	_check(absf(_game.board.damage_mult - 1.08) < 0.001, "damage bonus")
 	var t := _game.board.place_tile(Vector2i(1, 0), "laser")
