@@ -87,6 +87,9 @@ var _intermission := FIRST_WAVE_DELAY
 var _boss_pending := false
 ## RESONANCE 카드로 쌓인, 웨이브마다 공격력 배율에 더해지는 값 (0.02 = +2%p)
 var resonance := 0.0
+## 강화 카드로 얻은 전체 스탯 누적 합계 (왼쪽 위 표시용, 퍼센트/체력).
+## damage에는 RESONANCE로 웨이브마다 쌓인 몫도 들어간다. tile_hp는 REINFORCE가 곱하기로 쌓인 결과.
+var boost_totals := {"damage": 0.0, "rate": 0.0, "resonance": 0.0, "core_hp": 0.0, "tile_hp": 0.0}
 ## 판이 시작됐는지 (시작 화면이 떠 있는 동안은 false)
 var started := false
 ## 코어 종류와 스킬: 남은 쿨다운(게임 시간 초), OVERDRIVE처럼 지속되는 스킬의 남은 시간
@@ -184,6 +187,7 @@ func start_run() -> void:
 	core.hp = core.max_hp
 	add_money(Meta.start_money(), false)
 	_apply_core_type(Meta.core_type)
+	hud.set_boosts(stat_totals())
 	move_charges = MOVES_PER_WAVE
 	_update_actions()
 	hud.set_quit_visible(true)
@@ -453,6 +457,21 @@ func _update_reroll() -> void:
 	hud.set_reroll(reroll_cost(), rerolls_left > 0, money >= reroll_cost())
 
 
+## 왼쪽 위에 보이는 전체 스탯 합계: 상점 영구 강화(Meta) + 이번 판 강화 카드(boost_totals).
+## 공격력/공속은 둘 다 배율에 더하기로 붙으므로 그냥 합, 타일 체력은 곱한 결과, 코어 체력은 더한 값.
+## 시작 돈(SEED FUND)은 판 시작 때 한 번이라 넣지 않는다.
+func stat_totals() -> Dictionary:
+	return {
+		"damage": Meta.DAMAGE_PER_LV * Meta.level("damage") * 100.0 + boost_totals["damage"],
+		"rate": Meta.RATE_PER_LV * Meta.level("rate") * 100.0 + boost_totals["rate"],
+		"resonance": boost_totals["resonance"],
+		"core_hp": Meta.core_hp_bonus() + boost_totals["core_hp"],
+		"tile_hp": (Meta.tile_hp_mult() * (1.0 + boost_totals["tile_hp"] / 100.0) - 1.0) * 100.0,
+		"bounty": Meta.BOUNTY_PER_LV * Meta.level("bounty") * 100.0,
+		"cooldown": Meta.TUNING_PER_LV * Meta.level("tuning") * 100.0,
+	}
+
+
 ## 강화 카드 수치 (퍼센트 또는 체력). 웨이브가 오를수록 커진다.
 func boost_value(id: String) -> float:
 	return BOOST_BASE[id] + BOOST_PER_WAVE[id] * maxi(wave - 1, 0)
@@ -463,8 +482,10 @@ func _apply_boost(id: String) -> void:
 	match id:
 		"damage":
 			board.damage_mult += v / 100.0
+			boost_totals["damage"] += v
 		"rate":
 			board.rate_mult += v / 100.0
+			boost_totals["rate"] += v
 		"repair":
 			var core := board.core_tile()
 			core.max_hp += v
@@ -472,8 +493,13 @@ func _apply_boost(id: String) -> void:
 				if t != core:
 					t.max_hp *= 1.0 + REINFORCE_TILE_HP
 				t.hp = t.max_hp
+			boost_totals["core_hp"] += v
+			boost_totals["tile_hp"] = ((1.0 + boost_totals["tile_hp"] / 100.0)
+					* (1.0 + REINFORCE_TILE_HP) - 1.0) * 100.0
 		"resonance":
 			resonance += v / 100.0
+			boost_totals["resonance"] += v
+	hud.set_boosts(stat_totals())
 
 
 func _on_placement_finished(_tile: HexTile) -> void:
@@ -620,6 +646,8 @@ func _on_wave_cleared() -> void:
 	# RESONANCE는 더하기로 쌓인다 (곱하면 후반에 끝없이 불어남)
 	if resonance > 0.0:
 		board.damage_mult += resonance
+		boost_totals["damage"] += resonance * 100.0
+		hud.set_boosts(stat_totals())
 	hud.hide_banner()
 	if board.moving:
 		board.cancel_move()
