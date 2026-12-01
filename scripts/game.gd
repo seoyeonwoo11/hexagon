@@ -581,8 +581,11 @@ func wave_enemy_count(n: int) -> int:
 
 
 ## 적 체력: LATE_FROM 웨이브까지는 HP_GROWTH배씩, 그 뒤로는 HP_LATE_GROWTH배씩 늘어난다.
+## 무한 모드(FINAL_WAVE 뒤)는 HP_ENDLESS_GROWTH배씩: 적 수가 더 늘지 않아 돈도 천천히 늘기 때문에
+## 1.17배 그대로면 40웨이브 즈음 갑자기 벽이 된다.
 const HP_GROWTH := 1.23
 const HP_LATE_GROWTH := 1.17
+const HP_ENDLESS_GROWTH := 1.11
 const LATE_FROM := 15
 ## 처치 보상: 적 체력^REWARD_POWER × REWARD_SCALE. 적이 강해질수록 보상도 같이 커진다.
 const REWARD_SCALE := 0.3
@@ -591,8 +594,10 @@ const REWARD_POWER := 0.38
 
 func wave_enemy_hp(n: int) -> float:
 	var early := mini(n, LATE_FROM) - 1
-	var late := maxi(n - LATE_FROM, 0)
-	return 6.0 * pow(HP_GROWTH, early) * pow(HP_LATE_GROWTH, late) + n
+	var late := clampi(n - LATE_FROM, 0, EnemyDefs.FINAL_WAVE - LATE_FROM)
+	var extra := maxi(n - EnemyDefs.FINAL_WAVE, 0)
+	return 6.0 * pow(HP_GROWTH, early) * pow(HP_LATE_GROWTH, late) \
+			* pow(HP_ENDLESS_GROWTH, extra) + n
 
 
 ## 일반 적(보스와 OVERLORD 부하 제외)만 더 단단하게: NORMAL_HP_FROM 웨이브 뒤로 웨이브마다

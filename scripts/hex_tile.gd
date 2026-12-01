@@ -14,10 +14,10 @@ const FROST_SLOW_TIME := 0.6
 const ORBIT_SPEED := 1.75
 const ORB_RADIUS := 28.0
 const MAX_ORBS := 6
-## 강화 1번마다: 공격력 ×1.5, 공격 간격 ×0.9 (초당 피해 약 1.67배), 사거리 +20, 최대 체력 +20
-const UPG_DAMAGE := 1.5
-const UPG_INTERVAL := 0.9
-const UPG_RANGE := 20.0
+## 강화 1번마다: 공격력 ×1.45, 공격 간격 ×0.91 (초당 피해 약 1.59배), 사거리 +17, 최대 체력 +20
+const UPG_DAMAGE := 1.45
+const UPG_INTERVAL := 0.91
+const UPG_RANGE := 17.0
 const UPG_HP := 20.0
 ## BANK: 강화마다 4초 수입 +$1, 처치 보너스 +4%p
 const UPG_INCOME := 1

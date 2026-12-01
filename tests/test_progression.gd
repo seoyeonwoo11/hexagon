@@ -55,7 +55,7 @@ func _run() -> void:
 	_check(_game.money == 5, "money deducted")
 	_check(core.damage() > dmg_before, "damage increased")
 	_check(core.upgrade_cost() > cost, "next upgrade costs more")
-	_check(absf(core.damage() / dmg_before - HexTile.UPG_DAMAGE) < 0.01, "upgrade damage x1.5")
+	_check(absf(core.damage() / dmg_before - HexTile.UPG_DAMAGE) < 0.01, "upgrade damage x UPG_DAMAGE")
 	_check(core.upgrade_preview().has(Loc.t("+1 BEAM")), "preview shows beam at next level")
 	core.upgrade()
 	_check(core.target_count() == 2, "laser/core gets extra beam at lv 3")

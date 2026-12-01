@@ -29,17 +29,17 @@ const STAGES := [
 			"enemies": {"grunt": 9.0, "runner": 3.0, "dasher": 4.0, "tank": 2.0, "splitter": 2.0,
 				"armored": 1.5, "mender": 1.2}},
 	# 3: 사라지는 PHANTOM, 두 번 갈라지는 HYDRA. 보스 WRAITH
-	{"hp": 2.05, "damage": 1.35, "shards": 2.0, "color": Color(1.0, 0.85, 0.1),
+	{"hp": 1.85, "damage": 1.35, "shards": 2.0, "color": Color(1.0, 0.85, 0.1),
 			"unlock": "", "boss": "wraith",
 			"enemies": {"grunt": 8.0, "runner": 2.0, "dasher": 2.0, "phantom": 4.0, "tank": 2.0,
 				"splitter": 1.5, "armored": 1.5, "hydra": 1.5, "mender": 1.0}},
 	# 4: 보호막 AEGIS, 단단한 적 많이. 보스 BASTION
-	{"hp": 2.32, "damage": 1.5, "shards": 2.5, "color": Color(1.0, 0.5, 0.1),
+	{"hp": 2.0, "damage": 1.5, "shards": 2.5, "color": Color(1.0, 0.5, 0.1),
 			"unlock": "upgrade:tuning", "boss": "bastion",
 			"enemies": {"grunt": 9.0, "runner": 2.5, "dasher": 2.0, "phantom": 2.0, "tank": 2.0,
 				"splitter": 1.5, "armored": 2.0, "hydra": 1.2, "mender": 1.0, "aegis": 1.0}},
 	# 5: 전부. 보스 OVERLORD
-	{"hp": 2.65, "damage": 1.55, "shards": 3.0, "color": Color(1.0, 0.15, 0.6),
+	{"hp": 2.25, "damage": 1.55, "shards": 3.0, "color": Color(1.0, 0.15, 0.6),
 			"unlock": "", "boss": "overlord",
 			"enemies": {"grunt": 8.0, "runner": 3.0, "dasher": 2.5, "phantom": 2.5, "tank": 2.0,
 				"splitter": 1.5, "armored": 2.0, "hydra": 1.5, "mender": 1.2, "aegis": 1.2}},
