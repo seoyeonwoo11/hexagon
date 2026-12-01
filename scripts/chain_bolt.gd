@@ -3,8 +3,15 @@ extends Node2D
 ## SPARK 타일이 쏘는 번개 투사체.
 ## 첫 적에게 날아가 맞히면, bounce_range 안에서 아직 안 맞힌 가장 가까운 적에게 튕겨 간다.
 ## bounces번 튕기거나 다음 적이 없으면 사라진다. (전역 좌표로 움직이므로 보드의 enemy_layer에 둔다)
+##
+## 꼬리: 선 하나는 새로운 쪽 끝점이 살아 있는 동안 보인다 (날아가는 중이면 머리와 이어진 선은 계속 보임).
+## (예전에는 출발점이 0.25초 만에 지워져서, 사거리가 길어지는 후반(레벨업, SCOPE)에는
+## 첫 적까지 날아가는 동안 선이 사라지고 5px 점만 남아 번개가 안 보였다.)
 
 const TRAIL_FADE := 0.25
+## 머리 (밝은 점 + 옅은 빛 번짐)
+const HEAD_RADIUS := 4.5
+const HEAD_GLOW_RADIUS := 11.0
 
 var color := Color(1.0, 0.85, 0.1)
 var damage := 5.0
@@ -21,6 +28,11 @@ var _trail: Array = []
 var _done := false
 
 
+func _ready() -> void:
+	# 적 몸체 위에 그린다 (나중에 생긴 적에게 가려지지 않게, DRONE/BOOMERANG/광선과 같은 높이)
+	z_index = 2
+
+
 ## from(전역)에서 출발해 first를 향해 날아간다.
 func launch(from: Vector2, first: Enemy) -> void:
 	global_position = from
@@ -29,9 +41,7 @@ func launch(from: Vector2, first: Enemy) -> void:
 
 
 func _process(delta: float) -> void:
-	for p in _trail:
-		p[1] -= delta
-	_trail = _trail.filter(func(p: Array) -> bool: return p[1] > 0.0)
+	_age_trail(delta)
 	if _done:
 		if _trail.is_empty():
 			queue_free()
@@ -42,6 +52,8 @@ func _process(delta: float) -> void:
 		if _target == null:
 			_finish()
 			return
+		# 날아가다 방향을 꺾은 곳도 꼬리에 남긴다 (꺾인 길을 따라 그려지게)
+		_trail.append([global_position, TRAIL_FADE])
 	var to_target := _target.global_position - global_position
 	var step := speed * delta
 	if to_target.length() <= step:
@@ -82,6 +94,29 @@ func _next_target(from: Vector2) -> Enemy:
 	return best
 
 
+## 꼬리 점들의 남은 시간을 줄이고, 더는 그릴 선이 없는 점만 지운다.
+## 점 i와 i+1을 잇는 선은 점 i+1(새로운 쪽)이 살아 있는 동안 보이므로, 점 i는 그때까지 남긴다.
+## 날아가는 중이면 마지막 점은 머리와 이어지는 선의 시작이라 남긴다.
+func _age_trail(delta: float) -> void:
+	for p in _trail:
+		p[1] -= delta
+	var n := _trail.size()
+	var first_alive := n
+	for i in n:
+		if _trail[i][1] > 0.0:
+			first_alive = i
+			break
+	var keep_from: int
+	if first_alive < n:
+		keep_from = maxi(first_alive - 1, 0)
+	elif not _done:
+		keep_from = maxi(n - 1, 0)
+	else:
+		keep_from = n
+	if keep_from > 0:
+		_trail = _trail.slice(keep_from)
+
+
 func _finish() -> void:
 	_done = true
 	_trail.append([global_position, TRAIL_FADE])
@@ -92,7 +127,8 @@ func hit_count() -> int:
 
 
 func _draw() -> void:
-	# 지나온 지점들을 지그재그 번개로 잇는다 (로컬 좌표로 변환)
+	# 지나온 지점들을 지그재그 번개로 잇는다 (로컬 좌표로 변환). 전부 모아 한 번에 그린다.
+	NeonDraw.begin(self)
 	var pts: Array = _trail.duplicate()
 	if not _done:
 		pts.append([global_position, TRAIL_FADE])
@@ -100,9 +136,13 @@ func _draw() -> void:
 		var a: Vector2 = to_local(pts[i][0])
 		var b: Vector2 = to_local(pts[i + 1][0])
 		var alpha := clampf(float(pts[i + 1][1]) / TRAIL_FADE, 0.0, 1.0)
+		if alpha <= 0.0 or a.is_equal_approx(b):
+			continue
 		NeonDraw.polyline(self, _zigzag(a, b), color, alpha, 2.0)
 	if not _done:
-		draw_circle(Vector2.ZERO, 5.0, color.lightened(0.5))
+		NeonDraw.circle(self, Vector2.ZERO, HEAD_GLOW_RADIUS, Color(color, 0.22))
+		NeonDraw.circle(self, Vector2.ZERO, HEAD_RADIUS, color.lightened(0.6))
+	NeonDraw.flush()
 
 
 func _zigzag(a: Vector2, b: Vector2) -> PackedVector2Array:
